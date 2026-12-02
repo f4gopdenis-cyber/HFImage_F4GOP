@@ -672,7 +672,7 @@ s += B(["In the list, <b>*</b> marks a station transmitting (red) and <b>HYB</b>
         "+5 dB and more, light green, orange, red: below -10 dB; legend at the bottom left), and the report is written "
         "next to the callsign. Mouse over a station: name, locator, distance, report and time. “<b>Show all</b>” fits "
         "the map to all stations. “<b>Copy map</b>” puts it in the clipboard, to paste (Ctrl+V) into Teams, a forum, an "
-        "e-mail… <b>Find</b> box (top right): type a callsign (or its beginning) and Enter, the map centres on it. City and country names that would fall under a station are not written, so callsigns stay readable "
+        "e-mail… <b>Find</b> box (top right): type a callsign (or its beginning) and Enter: the map centres on it keeping your zoom, a circle flashes around it and the bottom line gives its distance and bearing. City and country names that would fall under a station are not written, so callsigns stay readable "
         "when stations are close together.",
         "Firewall or Internet provider blocking port 1883: HFImage tries the other accesses of the same server by itself "
         "(8883 encrypted, then 8884 and 8000 via the web); the log shows which one worked."])

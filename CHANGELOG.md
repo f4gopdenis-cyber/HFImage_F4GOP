@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.61 (signalé par Keith Woodley, WASSTV)
+
+- Messages avec une adresse web (mise à jour, test du serveur hybride…) : le **lien est cliquable** et le **texte se sélectionne et se copie** (clic droit → Copier), aussi sous Linux.
+- Carte, case **Chercher** : la carte se centre sur la station **en gardant le zoom choisi** (zoom régional si l'on regardait le monde entier), un **cercle clignote** autour, et la ligne du bas donne sa distance et son cap. Avant, la vue englobait aussi sa propre station (le monde entier pour une station lointaine).
+- « Sites des stations » : textes coupés proprement (« … ») à la largeur des vignettes et placés selon la taille réelle des polices (ils se chevauchaient avec de grandes polices, sous Ubuntu).
+- « Émission impossible » : message entièrement traduit.
+
 ## Version 2.60 (signalé par Keith M0KLL)
 
 - Icom **IC-7300MK2** avec un Hamlib trop ancien (« Unknown rig num 3094 ») : HFImage le pilote tout seul comme un IC-7300 à l'adresse CI-V B6h, **même quand l'adresse CI-V est réglée à la main** (avant, le secours ne marchait que case vide). Le journal le signale et rappelle que Hamlib 4.7.2 (bouton de la fenêtre Poste radio) connaît ce poste.

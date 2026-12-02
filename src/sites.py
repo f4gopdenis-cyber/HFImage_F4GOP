@@ -27,6 +27,35 @@ POLL_S = 60                      # 2.52 (F4EEH) : chaque station relue toutes le
 TW, TH = 200, 150                # taille des vignettes
 
 
+def _fit(text, font, width):
+    """Texte coupé avec « … » pour tenir dans `width` pixels."""
+    if font.measure(text) <= width:
+        return text
+    while text and font.measure(text + "…") > width:
+        text = text[:-1]
+    return text + "…"
+
+
+def _fit_lines(text, font, width, height):
+    """Message (erreur…) ramené à ce qui tient dans la vignette : lignes coupées, « … » à la fin."""
+    text = " ".join(text.split())
+    n = max(1, height // max(1, font.metrics("linespace")))
+    words, lines, cur = text.split(" "), [], ""
+    for w in words:
+        t = (cur + " " + w).strip()
+        if font.measure(t) <= width or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = w
+    lines.append(cur)
+    lines = [_fit(x, font, width) for x in lines]
+    if len(lines) > n:
+        lines = lines[:n]
+        lines[-1] = _fit(lines[-1] + "…", font, width)
+    return "\n".join(lines)
+
+
 def valid_url(url):
     return isinstance(url, str) and len(url) <= 300 and url.lower().startswith(("http://", "https://"))
 
@@ -177,13 +206,21 @@ class SitesWindow(tk.Toplevel):
         sts.sort(key=key)
         self.lb.configure(text=f"{len(sts)} " + tr("station(s) avec un site — relues toutes les minutes"))
         W = max(cv.winfo_width(), TW + 20)
-        cw, ch = TW + 16, TH + 52
+        # 2.61 (Keith Woodley, grandes polices sous Ubuntu) : lignes placées selon la taille réelle des
+        # polices, textes coupés (« … ») à la largeur de la vignette
+        import tkinter.font as tkfont
+        fb = tkfont.Font(family="TkDefaultFont", size=9, weight="bold")
+        fs = tkfont.Font(family="TkDefaultFont", size=8)
+        fm = tkfont.nametofont("TkDefaultFont")
+        lb, ls = fb.metrics("linespace"), fs.metrics("linespace")
+        foot = lb + ls + 8
+        cw, ch = TW + 16, TH + foot + 16
         cols = max(1, W // cw)
         self.cards = []
         for k, (call, url, online) in enumerate(sts):
             x, y = 8 + (k % cols) * cw, 8 + (k // cols) * ch
             c = self.cache.get(url) or {}
-            cv.create_rectangle(x, y, x + TW + 8, y + TH + 44, fill="#2b3d2b", outline="#5f8f5c")
+            cv.create_rectangle(x, y, x + TW + 8, y + TH + 8 + foot, fill="#2b3d2b", outline="#5f8f5c")
             if c.get("img") is not None:
                 from PIL import ImageTk
                 ph = ImageTk.PhotoImage(c["img"])
@@ -191,19 +228,20 @@ class SitesWindow(tk.Toplevel):
                 cv.create_image(x + 4 + TW // 2, y + 4 + TH // 2, image=ph)
             else:
                 msg = c.get("err") or ("…" if url in self._busy or not c else tr("pas d'image"))
-                cv.create_text(x + 4 + TW // 2, y + 4 + TH // 2, text=msg, fill="#cfe8cf", width=TW - 10)
+                cv.create_text(x + 4 + TW // 2, y + 4 + TH // 2, text=_fit_lines(str(msg), fm, TW - 10, TH - 8),
+                               fill="#cfe8cf", width=TW - 10, font=fm)
             label = self.app._label(call)
-            cv.create_text(x + 6, y + TH + 10, text=label, anchor="w", fill="#ffffff" if online else "#a8c8a8",
-                           font=("TkDefaultFont", 9, "bold"))
+            cv.create_text(x + 6, y + TH + 6, text=_fit(label, fb, TW - 4), anchor="nw",
+                           fill="#ffffff" if online else "#a8c8a8", font=fb)
             sub = []
             if c.get("lastmod"):
                 sub.append(tr("image du") + " " + when_text(c["lastmod"]))
             dist = self.app._distance_to(call)
             if dist is not None:
                 sub.append(f"{dist:.0f} km")
-            cv.create_text(x + 6, y + TH + 28, text="  ·  ".join(sub), anchor="w", fill="#cfe8cf",
-                           font=("TkDefaultFont", 8))
-            self.cards.append((x, y, x + TW + 8, y + TH + 44, call, url))
+            cv.create_text(x + 6, y + TH + 6 + lb + 2, text=_fit("  ·  ".join(sub), fs, TW - 4), anchor="nw",
+                           fill="#cfe8cf", font=fs)
+            self.cards.append((x, y, x + TW + 8, y + TH + 8 + foot, call, url))
         rows = (len(sts) + cols - 1) // cols
         cv.configure(scrollregion=(0, 0, W, max(rows * ch + 16, cv.winfo_height())))
         cv.bind("<Button-1>", self._click)

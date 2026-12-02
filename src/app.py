@@ -66,7 +66,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.60"
+VERSION = "2.61"
 
 
 def _take_profile(argv):
@@ -545,11 +545,93 @@ def _front_messages(root):
         if fn is None:
             continue
 
-        def wrap(*a, _fn=fn, **k):
+        def wrap(*a, _fn=fn, _name=name, **k):
             if k.get("parent") is None:
                 k["parent"] = _active_toplevel(getattr(tk, "_default_root", None) or root)
+            msg = a[1] if len(a) > 1 else k.get("message", "")
+            if _name in _LINK_KINDS and _URL_RE.search(str(msg or "")):
+                try:          # 2.61 (Keith Woodley) : message avec une adresse web : lien cliquable, texte copiable
+                    return _link_box(k["parent"], a[0] if a else k.get("title", APP), tr(str(msg)), _name)
+                except tk.TclError:
+                    pass
             return _fn(*a, **k)
         setattr(messagebox, name, wrap)
+
+
+_URL_RE = re.compile(r"https?://[^\s<>\"')]+")
+_LINK_KINDS = {"showinfo": "info", "showwarning": "warning", "showerror": "error", "askyesno": "yesno",
+               "askokcancel": "okcancel"}
+
+
+def _link_box(parent, title, message, name):
+    """Boîte de message dont le texte se sélectionne (clic droit → Copier) et dont les adresses web
+    s'ouvrent d'un clic. -> même valeur que la boîte tkinter correspondante."""
+    import webbrowser
+    kind = _LINK_KINDS[name]
+    top = tk.Toplevel(parent)
+    top.title(title)
+    top.resizable(False, False)
+    if parent is not None:
+        top.transient(parent)
+    res = {"v": False if kind in ("yesno", "okcancel") else "ok"}
+    lines = message.splitlines() or [""]
+    width = min(80, max(30, max(len(x) for x in lines)))
+    height = min(25, sum(1 + len(x) // width for x in lines))
+    icon = {"info": "ℹ", "warning": "⚠", "error": "⛔", "yesno": "?", "okcancel": "?"}[kind]
+    fr = tk.Frame(top, padx=14, pady=12)
+    fr.pack(fill="both", expand=True)
+    tk.Label(fr, text=icon, font=("TkDefaultFont", 22), fg="#c01f7a" if kind == "error" else "#1f4fa8").pack(
+        side="left", anchor="n", padx=(0, 12))
+    txt = tk.Text(fr, width=width, height=height, wrap="word", relief="flat", borderwidth=0, font="TkDefaultFont",
+                  background=top.cget("background"), highlightthickness=0, cursor="arrow")
+    txt.pack(side="left", fill="both", expand=True)
+    pos = 0
+    for k, m in enumerate(_URL_RE.finditer(message)):
+        txt.insert("end", message[pos:m.start()])
+        url = m.group(0).rstrip(".,;:")
+        tag = f"url{k}"
+        txt.insert("end", url, ("url", tag))
+        txt.insert("end", m.group(0)[len(url):])
+        txt.tag_bind(tag, "<Button-1>", lambda e, u=url: webbrowser.open(u))
+        pos = m.end()
+    txt.insert("end", message[pos:])
+    txt.tag_configure("url", foreground="#1f4fa8", underline=True)
+    txt.tag_bind("url", "<Enter>", lambda e: txt.configure(cursor="hand2"))
+    txt.tag_bind("url", "<Leave>", lambda e: txt.configure(cursor="arrow"))
+    txt.configure(state="disabled")
+    bf = tk.Frame(top, padx=10, pady=8)
+    bf.pack(fill="x")
+
+    def done(v):
+        res["v"] = v
+        top.destroy()
+    if kind in ("yesno", "okcancel"):
+        no = tk.Button(bf, text=tr("Non") if kind == "yesno" else tr("Annuler"), width=10,
+                       command=lambda: done(False))
+        no.pack(side="right", padx=4)
+        yes = tk.Button(bf, text=tr("Oui") if kind == "yesno" else "OK", width=10, command=lambda: done(True))
+        yes.pack(side="right", padx=4)
+        yes.focus_set()
+        top.bind("<Escape>", lambda e: done(False))
+    else:
+        ok = tk.Button(bf, text="OK", width=10, command=lambda: done("ok"))
+        ok.pack(side="right", padx=4)
+        ok.focus_set()
+        top.bind("<Escape>", lambda e: done("ok"))
+    top.bind("<Return>", lambda e: done(True if kind in ("yesno", "okcancel") else "ok"))
+    top.protocol("WM_DELETE_WINDOW", lambda: done(False if kind in ("yesno", "okcancel") else "ok"))
+    top.update_idletasks()
+    try:
+        if parent is not None:
+            x = parent.winfo_rootx() + max(0, (parent.winfo_width() - top.winfo_width()) // 2)
+            y = parent.winfo_rooty() + max(0, (parent.winfo_height() - top.winfo_height()) // 3)
+            top.geometry(f"+{x}+{y}")
+        top.grab_set()
+    except tk.TclError:
+        pass
+    top.lift()
+    top.wait_window()
+    return res["v"]
 
 
 def _active_toplevel(root):
@@ -7737,8 +7819,9 @@ class App(tk.Tk):
         except Exception as e:
             self.ui(self.log_exc, "Émission", e)
             if job["kind"] != "control":
-                self.ui(messagebox.showerror, APP, f"Émission impossible :\n{e}\n\n"
-                                                  "Le détail est dans le journal (Réglages → Ouvrir le journal).")
+                # 2.61 (Keith Woodley) : chaque morceau traduit (le texte entier ne l'était pas)
+                self.ui(messagebox.showerror, APP, tr("Émission impossible :") + "\n" + tr(str(e)) + "\n\n"
+                        + tr("Le détail est dans le journal (Réglages → Ouvrir le journal)."))
         finally:
             if ptt:
                 try:

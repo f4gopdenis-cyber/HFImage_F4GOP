@@ -720,7 +720,8 @@ s += B(["<b>Rx Ok</b> : les stations qui ont bien reçu l'image, avec leur <b>re
         "légende en bas à gauche), et le report est écrit à côté de l'indicatif. Souris sur une station : prénom, "
         "locator, distance, report et heure. « <b>Tout voir</b> » cadre la carte sur toutes les stations. "
         "« <b>Copier la carte</b> » la met dans le presse-papiers, à coller (Ctrl+V) dans Teams, un forum, un e-mail… "
-        "Case <b>Chercher</b> (en haut à droite) : tapez un indicatif (ou son début) puis Entrée, la carte se centre dessus. "
+        "Case <b>Chercher</b> (en haut à droite) : tapez un indicatif (ou son début) puis Entrée : la carte se centre dessus "
+        "en gardant votre zoom, un cercle clignote autour et la ligne du bas donne sa distance et son cap. "
         "Les noms de villes et de pays qui tomberaient sous une station ne sont pas écrits, pour que les indicatifs "
         "restent lisibles quand les stations sont serrées.",
         "Pare-feu ou fournisseur d'accès qui bloque le port 1883 : HFImage essaie tout seul les autres accès du même "

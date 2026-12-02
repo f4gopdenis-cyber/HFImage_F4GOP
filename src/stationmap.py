@@ -643,7 +643,39 @@ class MapWindow:
             self.v_heard.set(True)                       # station en jaune : on affiche aussi les autres
             if self.on_show_all:
                 self.on_show_all(True)
-        return self.focus(hit)
+        return self.center_on(hit)
+
+    def center_on(self, call):
+        """2.61 (Keith Woodley) : « Chercher » centre la carte sur la station en gardant le zoom choisi
+        (zoom régional si l'on regardait le monde entier), fait clignoter un cercle autour et affiche ses
+        détails (distance, cap…). Avant, la vue englobait aussi sa propre station : le monde entier."""
+        me, st = self._stations()
+        s = next((x for x in st if x["call"] == call and x.get("pos")), None)
+        if s is None:
+            return self.focus(call)
+        W, H = self._size()
+        span = self.view.w / self.view.ppd if self.view is not None else 360
+        if span > 60:
+            span = 25
+        lat, lon = s["pos"]
+        self._focus, self._moved = call, True
+        self.view = View(lon, lat, span, W, H)
+        self.redraw()
+        self._show_info(s)
+        self._pulse(lon, lat, 8)
+        return True
+
+    def _pulse(self, lon, lat, n):
+        """Cercle clignotant autour de la station trouvée."""
+        if not self.alive():
+            return
+        self.cv.delete("pulse")
+        if n <= 0 or self.view is None:
+            return
+        x, y = self.view.xy(lon, lat)
+        r = 14 if n % 2 else 22
+        self.cv.create_oval(x - r, y - r, x + r, y + r, outline="#ff2fb4", width=4, tags="pulse")
+        self.win.after(350, lambda: self._pulse(lon, lat, n - 1))
 
     def redraw(self):
         import time
