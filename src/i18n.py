@@ -2103,6 +2103,12 @@ T = [
     ('{0} : ce Hamlib ne connaît pas ce poste (« {1} »). Installez Hamlib {2} (bouton de la fenêtre Poste radio), ou choisissez un modèle proche (avec son adresse CI-V pour un Icom).', '{0}: this Hamlib does not know this radio ("{1}"). Install Hamlib {2} (button in the Radio window), or choose a similar model (with its CI-V address for an Icom).', '{0}: dieses Hamlib kennt dieses Gerät nicht („{1}“). Installieren Sie Hamlib {2} (Knopf im Funkgerät-Fenster) oder wählen Sie ein ähnliches Modell (bei Icom mit seiner CI-V-Adresse).', '{0}: este Hamlib no conoce esta radio («{1}»). Instale Hamlib {2} (botón de la ventana Radio) o elija un modelo parecido (con su dirección CI-V para un Icom).', '{0}: questo Hamlib non conosce questa radio («{1}»). Installare Hamlib {2} (pulsante della finestra Radio) o scegliere un modello simile (con il suo indirizzo CI-V per un Icom).'),
     ('Oui', 'Yes', 'Ja', 'Sí', 'Sì'),
     ('Non', 'No', 'Nein', 'No', 'No'),
+    ('Mesurer la vitesse…', 'Measure speed…', 'Geschwindigkeit messen…', 'Medir la velocidad…', 'Misura la velocità…'),
+    ('Mesurer la vitesse', 'Measure speed', 'Geschwindigkeit messen', 'Medir la velocidad', 'Misura la velocità'),
+    ("Mesure en cours pendant {0} s : servez-vous d'HFImage normalement (onglets, galerie, carte, fenêtres…). Le rapport s'affiche ensuite.", 'Measuring for {0} s: use HFImage normally (tabs, gallery, map, windows…). The report is shown afterwards.', 'Messung läuft {0} s: benutzen Sie HFImage normal (Reiter, Galerie, Karte, Fenster…). Danach erscheint der Bericht.', 'Midiendo durante {0} s: use HFImage normalmente (pestañas, galería, mapa, ventanas…). Después se muestra el informe.', 'Misura in corso per {0} s: usate HFImage normalmente (schede, galleria, mappa, finestre…). Poi appare il rapporto.'),
+    ('Mesure terminée. « Copier le rapport », puis collez-le dans un message à F4GOP.', 'Measurement finished. "Copy the report", then paste it into a message to F4GOP.', 'Messung beendet. „Bericht kopieren“, dann in eine Nachricht an F4GOP einfügen.', 'Medición terminada. «Copiar el informe» y péguelo en un mensaje a F4GOP.', 'Misura terminata. «Copia il rapporto», poi incollatelo in un messaggio a F4GOP.'),
+    ('Mesure de la vitesse terminée', 'Speed measurement finished', 'Geschwindigkeitsmessung beendet', 'Medición de velocidad terminada', 'Misura della velocità terminata'),
+    ('Copié ✓', 'Copied ✓', 'Kopiert ✓', 'Copiado ✓', 'Copiato ✓'),
 ]
 
 _lang = "fr"

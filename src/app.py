@@ -23,6 +23,8 @@ from tkinter import filedialog, messagebox, ttk
 import numpy as np
 from PIL import Image, ImageTk
 
+_T_START = time.time()            # 2.62 : temps d'ouverture du programme (« Mesurer la vitesse »)
+
 import audio
 import backup
 import easypal_hybrid
@@ -66,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.61"
+VERSION = "2.62"
 
 
 def _take_profile(argv):
@@ -739,6 +741,7 @@ class App(tk.Tk):
         self.web = websync.WebSync(os.path.join(os.path.expanduser("~"), ".hfimage_web.json"),
                                    log=lambda m: self.ui(self.log, m))
         self.after(100, self._poll)
+        self.after_idle(lambda: setattr(self, "_ready_s", time.time() - _T_START))
         self.after(500, self._tick)
         self.after(1000, self._clock)
         threading.Thread(target=self._rig_loop, daemon=True).start()
@@ -1425,6 +1428,7 @@ class App(tk.Tk):
         n.add_command(label="Mode d'emploi en anglais (PDF)",
                       command=lambda: self.open_manual("HFImage_user_manual_EN.pdf"))
         n.add_command(label="Rechercher une mise à jour", command=lambda: self.update_check(quiet=False))
+        n.add_command(label="Mesurer la vitesse…", command=self.speed_test)                  # 2.62
         n.add_command(label="Page du programme sur GitHub",
                       command=lambda: __import__("webbrowser").open(f"https://github.com/{updater.REPO}"))
         n.add_command(label="Soutenir HFImage (don)…", command=lambda: webbrowser.open(DONATE_URL))
@@ -4618,6 +4622,8 @@ class App(tk.Tk):
             self.log_exc("Mise à jour", e)
         self.after(300, self._tick)
 
+    _speed = None                # 2.62 : mesure de la vitesse en cours
+    _rx_prof = {"prep": 0.0, "codec2": 0.0, "drm": 0.0, "chunks": 0, "backlog": 0}
     _in_overflows = 0            # coupures signalées par la carte son (callback d'entrée)
     _in_overflows_seen = 0
     _audio_health_t = 0.0
@@ -4779,6 +4785,8 @@ class App(tk.Tk):
                     fn, a = self.uiq.get_nowait()
                 except queue.Empty:
                     break
+                sp = self._speed
+                t = time.perf_counter() if sp else 0.0
                 try:
                     fn(*a)
                 except Exception as e:
@@ -4786,6 +4794,11 @@ class App(tk.Tk):
                         self.log_exc(f"Interface ({getattr(fn, '__name__', fn)})", e)
                     except Exception:
                         pass
+                if sp:
+                    n = getattr(fn, "__name__", str(fn))
+                    c = sp["cost"].setdefault("ui:" + n, [0.0, 0])
+                    c[0] += time.perf_counter() - t
+                    c[1] += 1
         finally:
             self.after(100, self._poll)
 
@@ -8364,6 +8377,10 @@ class App(tk.Tk):
                 x = self.audio_q.get()
                 if x is None:
                     break
+                t0 = time.perf_counter()
+                qn = self.audio_q.qsize()
+                if qn > self._rx_prof["backlog"]:
+                    self._rx_prof["backlog"] = qn
                 lvl = float(np.sqrt(np.mean(x ** 2)))
                 self.rx_dbfs = 20 * np.log10(max(lvl, 1e-6)) + 3.0   # crête d'un sinus = RMS + 3 dB
                 x48 = rs.process(x)
@@ -8381,11 +8398,19 @@ class App(tk.Tk):
                 rows = wf_rows.rows_from(y)
                 if rows:
                     self.ui(self.wf.add_rows, rows)
+                t1 = time.perf_counter()
                 self.rx_engine.process(y)
+                t2 = time.perf_counter()
                 try:
                     self.rx_engine.process48(x48)          # mode EasyPal (HamDRM)
                 except Exception as e:
                     self.ui(self.log_exc, "Réception EasyPal", e)
+                t3 = time.perf_counter()
+                P = self._rx_prof                          # 2.62 : « Mesurer la vitesse »
+                P["prep"] += t1 - t0
+                P["codec2"] += t2 - t1
+                P["drm"] += t3 - t2
+                P["chunks"] += 1
 
         threading.Thread(target=worker, daemon=True).start()
         self._set_text(self.btn_listen, "Écoute ON")
@@ -10422,6 +10447,146 @@ class App(tk.Tk):
         except Exception as e:
             self.log_exc("Redémarrage", e)
         self._quit()
+
+    # ------------------------------------------------- 2.62 : « Mesurer la vitesse… » (comme TxPix)
+    SPEED_S = 20
+    SPEED_FUNCS = ("_tick", "_update_panel", "_heard_refresh", "station_event", "_clock", "_poll_rig_ui")
+
+    def speed_test(self):
+        """HFImage se mesure pendant 20 s pendant qu'on s'en sert, puis rapport à copier (pour F4GOP)."""
+        if self._speed:
+            return
+        w = tk.Toplevel(self)
+        w.title("HFImage — " + tr("Mesurer la vitesse"))
+        w.geometry("720x560")
+        w.transient(self)
+        lb = ttk.Label(w, text=tr("Mesure en cours pendant {0} s : servez-vous d'HFImage normalement (onglets, "
+                                  "galerie, carte, fenêtres…). Le rapport s'affiche ensuite.").format(self.SPEED_S),
+                       wraplength=680, justify="left")
+        lb.pack(padx=12, pady=(12, 6), anchor="w")
+        pb = ttk.Progressbar(w, maximum=self.SPEED_S, mode="determinate")
+        pb.pack(fill="x", padx=12)
+        box = tk.Text(w, font=("TkFixedFont", 9), wrap="none")
+        box.pack(fill="both", expand=True, padx=12, pady=8)
+        bf = ttk.Frame(w)
+        bf.pack(fill="x", padx=12, pady=(0, 10))
+        bt = ttk.Button(bf, text="Copier le rapport", state="disabled")
+        bt.pack(side="left")
+        ttk.Button(bf, text="Fermer", command=w.destroy).pack(side="right")
+        cost = {}
+        saved = {}
+        for name in self.SPEED_FUNCS:
+            f = getattr(self, name, None)
+            if f is None:
+                continue
+            saved[name] = f
+
+            def timed(*a, _f=f, _n=name, **k):
+                t = time.perf_counter()
+                try:
+                    return _f(*a, **k)
+                finally:
+                    c = cost.setdefault(_n, [0.0, 0])
+                    c[0] += time.perf_counter() - t
+                    c[1] += 1
+            timed.__name__ = name
+            setattr(self, name, timed)
+        P = self._rx_prof
+        P["backlog"] = 0
+        st = self._speed = dict(t0=time.time(), cpu=time.process_time(), last=None, lags=[], cost=cost,
+                                rx0=dict(P), ovf0=self._in_overflows)
+
+        def tick():
+            if self._speed is None:
+                return
+            now = time.perf_counter()
+            if st["last"] is not None:
+                st["lags"].append(max(0.0, now - st["last"] - 0.05))
+            st["last"] = now
+            el = time.time() - st["t0"]
+            try:
+                pb["value"] = min(self.SPEED_S, el)
+            except tk.TclError:
+                pass
+            if el < self.SPEED_S:
+                self.after(50, tick)
+            else:
+                finish()
+
+        def finish():
+            for name in saved:
+                self.__dict__.pop(name, None)             # retour aux fonctions normales
+            self._speed = None
+            rep_ = self._speed_report(st)
+            self.log(tr("Mesure de la vitesse terminée"))
+            try:
+                box.insert("1.0", rep_)
+                lb.configure(text=tr("Mesure terminée. « Copier le rapport », puis collez-le dans un message à F4GOP."))
+                bt.configure(state="normal", command=lambda: (self.clipboard_clear(), self.clipboard_append(rep_),
+                                                              bt.configure(text=tr("Copié ✓"))))
+            except tk.TclError:
+                pass
+        self.after(50, tick)
+
+    def _speed_report(self, st):
+        dur = max(0.1, time.time() - st["t0"])
+        cpu = time.process_time() - st["cpu"]
+        P, P0 = self._rx_prof, st["rx0"]
+        L = ["HFImage F4GOP %s — %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M")),
+             "Système : %s, Python %s, %s, %s cœurs" % (
+                 platform.platform(), platform.python_version(),
+                 os.environ.get("PROCESSOR_IDENTIFIER") or platform.processor() or platform.machine(),
+                 os.cpu_count())]
+        try:
+            scale = round(self.winfo_fpixels("1i") / 96, 2)
+        except tk.TclError:
+            scale = "?"
+        L.append("Écran %dx%d, agrandissement %s, fenêtre %s, thème %s, langue %s" % (
+            self.winfo_screenwidth(), self.winfo_screenheight(), scale, self.geometry(),
+            self.conf.get("theme", "?"), i18n.get_lang()))
+        L.append("Ouverture du programme : %s s" % ("%.1f" % self._ready_s if hasattr(self, "_ready_s") else "?"))
+        L.append("")
+        L.append("Mesure sur %.0f s :" % dur)
+        L.append("  Processeur utilisé par HFImage : %.0f %% d'un cœur" % (100 * cpu / dur))
+        n = P["chunks"] - P0["chunks"]
+        if self.rx_stream is None:
+            L.append("  Réception : écoute arrêtée")
+        else:
+            L.append("  Réception : %d paquets de son (%.0f %% du temps réel attendu)" % (n, 100 * n / (10 * dur)))
+            for k, lab in (("codec2", "démodulateurs HFImage (DATAC…)"), ("drm", "décodeur EasyPal"),
+                           ("prep", "conversion, cascade")):
+                L.append("    %-32s %5.1f %% du temps" % (lab, 100 * (P[k] - P0[k]) / dur))
+            L.append("    retard de la file de son (pire) : %.1f s" % (P["backlog"] / 10.0))
+            L.append("    coupures de son de la carte : %d" % (self._in_overflows - st["ovf0"]))
+        if st["lags"]:
+            a = np.array(st["lags"]) * 1000
+            L.append("  Retard des clics / de l'affichage : moyen %.0f ms, 95 %% %.0f ms, pire %.0f ms" % (
+                a.mean(), np.percentile(a, 95), a.max()))
+        L.append("")
+        L.append("  Affichage (fil principal) :")
+        cost = st["cost"]
+        for k in sorted(cost, key=lambda k: -cost[k][0])[:16]:
+            c, m = cost[k]
+            L.append("    %-28s %5.1f %%   %5d fois, %7.2f ms chacune" % (k.replace("ui:", "")[:28], 100 * c / dur,
+                                                                         m, 1000 * c / max(1, m)))
+        opened = []
+        if self.map_win is not None and self.map_win.alive():
+            opened.append("carte des stations")
+        if getattr(self, "sites_win", None) is not None:
+            try:
+                if self.sites_win.winfo_exists():
+                    opened.append("sites des stations")
+            except tk.TclError:
+                pass
+        L.append("  Fenêtres ouvertes : %s" % (", ".join(opened) or "aucune"))
+        L.append("")
+        try:
+            tx = "%dx%d" % self.src_img.size if getattr(self, "src_img", None) is not None else "aucune"
+        except Exception:
+            tx = "?"
+        L.append("Stations : %d en ligne ; image TX %s ; cascade %dx%d" % (
+            len(getattr(self, "online", {}) or {}), tx, self.wf.winfo_width(), self.wf.winfo_height()))
+        return "\n".join(L) + "\n"
 
     def _close_request(self):
         """2.59 (Keith Woodley) : la croix de la fenêtre demande confirmation (réglable)."""

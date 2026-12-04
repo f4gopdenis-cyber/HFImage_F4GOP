@@ -1313,4 +1313,10 @@ ZH = {
     '{0} : ce Hamlib ne connaît pas ce poste (« {1} »). Installez Hamlib {2} (bouton de la fenêtre Poste radio), ou choisissez un modèle proche (avec son adresse CI-V pour un Icom).': '{0}：此 Hamlib 不认识该电台（“{1}”）。请安装 Hamlib {2}（电台窗口中的按钮），或选择相近型号（Icom 需填写其 CI-V 地址）。',
     'Oui': '是',
     'Non': '否',
+    'Mesurer la vitesse…': '测量速度…',
+    'Mesurer la vitesse': '测量速度',
+    "Mesure en cours pendant {0} s : servez-vous d'HFImage normalement (onglets, galerie, carte, fenêtres…). Le rapport s'affiche ensuite.": '正在测量 {0} 秒：请正常使用 HFImage（选项卡、图库、地图、窗口…）。之后显示报告。',
+    'Mesure terminée. « Copier le rapport », puis collez-le dans un message à F4GOP.': '测量完成。点击“复制报告”，然后粘贴到发给 F4GOP 的消息中。',
+    'Mesure de la vitesse terminée': '速度测量完成',
+    'Copié ✓': '已复制 ✓',
 }

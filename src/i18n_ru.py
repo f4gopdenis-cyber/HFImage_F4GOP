@@ -1321,4 +1321,10 @@ RU = {
     '{0} : ce Hamlib ne connaît pas ce poste (« {1} »). Installez Hamlib {2} (bouton de la fenêtre Poste radio), ou choisissez un modèle proche (avec son adresse CI-V pour un Icom).': '{0}: этот Hamlib не знает эту радиостанцию («{1}»). Установите Hamlib {2} (кнопка в окне радиостанции) или выберите похожую модель (для Icom — с её адресом CI-V).',
     'Oui': 'Да',
     'Non': 'Нет',
+    'Mesurer la vitesse…': 'Измерить скорость…',
+    'Mesurer la vitesse': 'Измерить скорость',
+    "Mesure en cours pendant {0} s : servez-vous d'HFImage normalement (onglets, galerie, carte, fenêtres…). Le rapport s'affiche ensuite.": 'Идёт измерение {0} с: пользуйтесь HFImage как обычно (вкладки, галерея, карта, окна…). Затем появится отчёт.',
+    'Mesure terminée. « Copier le rapport », puis collez-le dans un message à F4GOP.': 'Измерение завершено. «Копировать отчёт», затем вставьте его в сообщение для F4GOP.',
+    'Mesure de la vitesse terminée': 'Измерение скорости завершено',
+    'Copié ✓': 'Скопировано ✓',
 }

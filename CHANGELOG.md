@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.62 — mesurer la vitesse (comme TxPix)
+
+- Menu **Infos → Mesurer la vitesse…** : HFImage se mesure pendant 20 s pendant qu'on s'en sert normalement, puis affiche un rapport : système (processeur, cœurs, écran, thème), temps d'ouverture du programme, processeur utilisé, **réception** (démodulateurs HFImage DATAC…, décodeur EasyPal, conversion et cascade, retard de la file de son, coupures de la carte son), **retard des clics et de l'affichage** (moyen, 95 %, pire), temps de chaque tâche d'affichage, fenêtres ouvertes (carte, sites des stations). Bouton « **Copier le rapport** » pour l'envoyer à F4GOP.
+
 ## Version 2.61 (signalé par Keith Woodley, WASSTV)
 
 - Messages avec une adresse web (mise à jour, test du serveur hybride…) : le **lien est cliquable** et le **texte se sélectionne et se copie** (clic droit → Copier), aussi sous Linux.

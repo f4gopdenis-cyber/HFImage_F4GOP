@@ -219,6 +219,10 @@ s.append(P("At start-up (then every 3 hours), HFImage checks GitHub for a newer 
            "and restarts. Menu <b>Info → Check for updates</b> to check at any time. The list of changes of every "
            "version is on the GitHub page (CHANGELOG)."))
 s += tip("after an update, if Windows Explorer still shows the old icon, restart the PC (Windows caches icons).")
+s.append(P("Menu <b>Info → Measure speed…</b>: HFImage measures itself for 20 s while you use it normally, then shows "
+           "a report (processor, reception: HFImage demodulators, EasyPal decoder, sound queue delay and sound card "
+           "dropouts, click delay, time of each display task). “<b>Copy the report</b>” and paste it into a message "
+           "to F4GOP if the program seems slow."))
 
 # ------------------------------------------------------------------ 3
 s.append(P("3. First setup", "h1"))

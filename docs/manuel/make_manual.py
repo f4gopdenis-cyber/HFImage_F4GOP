@@ -219,6 +219,12 @@ s.append(P("Au démarrage (puis toutes les 3 heures), HFImage regarde sur GitHub
            "récente. Si oui, un <b>bandeau orange</b> apparaît en haut de la fenêtre : un clic, « Oui », et le "
            "programme se met à jour et redémarre tout seul. Menu <b>Infos → Rechercher une mise à jour</b> pour "
            "vérifier à tout moment."))
+s.append(P("Mesurer la vitesse", "h2"))
+s.append(P("Menu <b>Infos → Mesurer la vitesse…</b> : HFImage se mesure pendant 20 s pendant que vous vous en servez "
+           "normalement, puis affiche un rapport (processeur, réception : démodulateurs HFImage, décodeur EasyPal, "
+           "retard de la file de son et coupures de la carte son, retard des clics, temps de chaque tâche "
+           "d'affichage). « <b>Copier le rapport</b> » puis collez-le dans un message à F4GOP si le programme vous "
+           "paraît lent."))
 s.append(P("Mode d'emploi en anglais", "h2"))
 s.append(P("Menu <b>Infos → Mode d'emploi en anglais (PDF)</b> : le même mode d'emploi en anglais, à donner aux "
            "correspondants étrangers."))
