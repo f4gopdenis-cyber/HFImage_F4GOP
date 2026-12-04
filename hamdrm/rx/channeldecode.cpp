@@ -24,6 +24,7 @@
 *************************************************************************/
 
 #include "appglobal.h"
+static double hfi_med_noise = 1.0;   /* HFImage 2.64 */
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -758,7 +759,9 @@ void channel_decoding(void)
       else
         {
           MSCAvailable=true;
-          SNR_estimation_valid = 0;
+          /* HFImage 2.64 : QSSTV forçait ici SNR_estimation_valid = 0 (fiabilité des porteuses = |H| seul).
+             On garde la mesure du bruit porteuse par porteuse (bruit plus fort ou brouilleur sur une partie
+             de la bande) : sur un enregistrement réel (F4DDK), trames perdues 38/165 -> 5. */
           if (SNR_estimation_valid < 1)
             {
               for (i = 0; i < lMSC; i++)
@@ -775,17 +778,33 @@ void channel_decoding(void)
                 {
                   if (fabs(noise_power_density[i] - 0.0) < DBL_EPSILON) noise_power_density[i] = 1.0;
                 }
+              /* HFImage 2.64 : bruit médian des porteuses MSC ; seules les porteuses plus bruitées que la
+                 médiane perdent de la confiance (bruit blanc : identique à avant, jamais moins bien) */
+              {
+                double tmpn[461];
+                int nn = 0, a, b;
+                for (a = 0; a < cnt_MSC_used_carriers && nn < 461; a++)
+                  tmpn[nn++] = noise_power_density[MSC_used_carriers[a]];
+                for (a = 1; a < nn; a++)
+                  {
+                    double v = tmpn[a];
+                    for (b = a - 1; b >= 0 && tmpn[b] > v; b--) tmpn[b + 1] = tmpn[b];
+                    tmpn[b + 1] = v;
+                  }
+                hfi_med_noise = nn ? tmpn[nn / 2] : 1.0;
+                if (!(hfi_med_noise > 0.0)) hfi_med_noise = 1.0;
+              }
               for (i = 0; i < lMSC; i++)
                 {
-                  if (noise_power_density[MSC_Demapper_symbolwise[frame_index - 1][i]] <= 0.0)
-                    {
-                      exit(EXIT_FAILURE);
-                    }
                   part1 = sqrt(transfer_function_MSC[i * 2] *
                       transfer_function_MSC[i * 2] +
                       transfer_function_MSC[i * 2 +1] * transfer_function_MSC[i *2 + 1]);
-                  part2 =sqrt(noise_power_density[MSC_Demapper_symbolwise[frame_index - 1][i]]);
-                  SNR_estimation[i] = part1 / part2;
+                  {
+                    /* HFImage 2.64 : plus d'exit() (il fermait tout le programme) ; rapport à la médiane */
+                    double nd = noise_power_density[MSC_Demapper_symbolwise[frame_index - 1][i]];
+                    double r = (nd > 0.0) ? nd / hfi_med_noise : 1.0;
+                    SNR_estimation[i] = part1 / sqrt(r > 1.0 ? r : 1.0);
+                  }
                 }
             }
 

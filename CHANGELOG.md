@@ -1,5 +1,13 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.64 — décodeur EasyPal plus robuste
+
+- Décodeur EasyPal : le bruit est maintenant mesuré **porteuse par porteuse** (fonction coupée dans QSSTV, d'où vient ce décodeur). Les porteuses plus bruitées que la moyenne (brouilleur, bruit plus fort sur une partie de la bande) comptent moins dans le décodage ; dans un bruit uniforme, rien ne change.
+  - Enregistrement réel (F4DDK, 72 s, signalé par F4GOP) : trames perdues **38 sur 165 → 5**.
+  - Porteuse brouilleuse 10 dB sous le signal : avant 20 à 25 segments sur 52 et pas d'image, maintenant **l'image complète** (3 essais sur 3).
+  - Bruit blanc seul (4 tirages, QPSK, QAM16, QAM64) et signal propre : identique.
+- Une valeur de bruit nulle ou fausse ne ferme plus le programme (le décodeur de QSSTV faisait « exit » dans ce cas).
+
 ## Version 2.63 — réception EasyPal plus légère
 
 - Pendant la réception d'un signal EasyPal, les démodulateurs HFImage (DATAC…) se mettent en pause (ils n'ont rien à recevoir sur ce canal à ce moment-là) et reprennent 1,5 s après la fin du signal. Le processeur passe d'environ 40 % d'un cœur à quelques % pendant les images EasyPal, et le décodeur EasyPal ne peut plus être retardé sur un PC lent. Vérifié sur l'enregistrement d'une image EasyPal (image reçue, démodulateurs en pause 97 % du temps), sur une image DATAC1 et sur 3 minutes de bruit (aucune pause).
