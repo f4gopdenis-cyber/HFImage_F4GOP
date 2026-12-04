@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.64"
+VERSION = "2.65"
 
 
 def _take_profile(argv):
@@ -3870,9 +3870,11 @@ class App(tk.Tk):
                 self.rx_engine.qrm = self.conf["qrm_filter"]
             self._save_conf_file()
             self.log("Coupe-QRM à la réception : " + ("marche" if self.conf["qrm_filter"] else "arrêt"))
-        ttk.Checkbutton(g, text="Coupe-QRM à la réception (porteuses, CW, RTTY, signaux voisins)",
-                        variable=self.v_qrm, command=_qrm_changed).grid(row=5, column=0, columnspan=2,
-                                                                        sticky="w", pady=(6, 0))
+        ck_qrm = ttk.Checkbutton(g, text="Coupe-QRM à la réception (porteuses, CW, RTTY, signaux voisins)",
+                                 variable=self.v_qrm, command=_qrm_changed)
+        ck_qrm.grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        tip(ck_qrm, "Modes HFImage et, depuis la 2.65, EasyPal : les porteuses brouilleuses sont effacées avant le "
+                    "décodage (les porteuses pilotes d'EasyPal sont protégées).")
 
         c = ttk.LabelFrame(colL, text="Poste radio (CAT / PTT)", padding=8)
         c.pack(fill="x", pady=10)
@@ -8412,7 +8414,7 @@ class App(tk.Tk):
                     self.rx_engine.process(y)
                 t2 = time.perf_counter()
                 try:
-                    self.rx_engine.process48(x48)          # mode EasyPal (HamDRM)
+                    self.rx_engine.process_drm(x48, y)     # mode EasyPal (HamDRM), 2.65 : coupe-porteuse
                 except Exception as e:
                     self.ui(self.log_exc, "Réception EasyPal", e)
                 t3 = time.perf_counter()
@@ -10569,6 +10571,9 @@ class App(tk.Tk):
             L.append("    démodulateurs HFImage en pause (signal EasyPal) : %d paquets" % (P["paused"] - P0["paused"]))
             L.append("    retard de la file de son (pire) : %.1f s" % (P["backlog"] / 10.0))
             L.append("    coupures de son de la carte : %d" % (self._in_overflows - st["ovf0"]))
+            L.append("    coupe-porteuse EasyPal : %s, raies coupées (dernier bloc) : %d" % (
+                "actif" if getattr(self.rx_engine, "qrm", False) else "arrêté",
+                getattr(getattr(self.rx_engine, "drm_qrm", None), "cut", 0)))
         if st["lags"]:
             a = np.array(st["lags"]) * 1000
             L.append("  Retard des clics / de l'affichage : moyen %.0f ms, 95 %% %.0f ms, pire %.0f ms" % (

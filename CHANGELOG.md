@@ -1,5 +1,13 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.65 — coupe-porteuse devant le décodeur EasyPal
+
+- Le **coupe-QRM** de réception (Réglages, coché par défaut) protège maintenant aussi le décodeur EasyPal : les porteuses brouilleuses fixes (plus de 12 dB au-dessus du niveau moyen du signal, pendant au moins 0,08 s) sont effacées avant le décodage ; les trois porteuses pilotes d'EasyPal (725, 1475, 1850 Hz, suivies avec l'écart de fréquence mesuré) sont protégées.
+  - Deux porteuses aussi fortes que le signal : avant **aucune trame**, maintenant **l'image complète**. Une porteuse 6 dB sous le signal près d'une pilote, ou en mode A : avant 0 à 41 segments sur 52, maintenant l'image complète.
+  - Enregistrement réel de F4DDK : l'image est complète **10 s plus tôt** (142 s au lieu de 153 s dans l'enregistrement, 370 segments reçus au lieu de 347).
+  - Signal propre (3 modes × 3 QAM × 3 tirages) : rien n'est coupé. Bruit seul : identique.
+- « Mesurer la vitesse » : état du coupe-porteuse EasyPal et nombre de raies coupées.
+
 ## Version 2.64 — décodeur EasyPal plus robuste
 
 - Décodeur EasyPal : le bruit est maintenant mesuré **porteuse par porteuse** (fonction coupée dans QSSTV, d'où vient ce décodeur). Les porteuses plus bruitées que la moyenne (brouilleur, bruit plus fort sur une partie de la bande) comptent moins dans le décodage ; dans un bruit uniforme, rien ne change.

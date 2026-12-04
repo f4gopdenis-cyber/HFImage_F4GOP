@@ -2109,6 +2109,7 @@ T = [
     ('Mesure terminée. « Copier le rapport », puis collez-le dans un message à F4GOP.', 'Measurement finished. "Copy the report", then paste it into a message to F4GOP.', 'Messung beendet. „Bericht kopieren“, dann in eine Nachricht an F4GOP einfügen.', 'Medición terminada. «Copiar el informe» y péguelo en un mensaje a F4GOP.', 'Misura terminata. «Copia il rapporto», poi incollatelo in un messaggio a F4GOP.'),
     ('Mesure de la vitesse terminée', 'Speed measurement finished', 'Geschwindigkeitsmessung beendet', 'Medición de velocidad terminada', 'Misura della velocità terminata'),
     ('Copié ✓', 'Copied ✓', 'Kopiert ✓', 'Copiado ✓', 'Copiato ✓'),
+    ("Modes HFImage et, depuis la 2.65, EasyPal : les porteuses brouilleuses sont effacées avant le décodage (les porteuses pilotes d'EasyPal sont protégées).", "HFImage modes and, since 2.65, EasyPal: interfering carriers are removed before decoding (EasyPal's pilot carriers are protected).", 'HFImage-Modi und seit 2.65 EasyPal: störende Träger werden vor der Dekodierung entfernt (die Pilotträger von EasyPal bleiben geschützt).', 'Modos HFImage y, desde la 2.65, EasyPal: las portadoras interferentes se eliminan antes de decodificar (las portadoras piloto de EasyPal están protegidas).', 'Modi HFImage e, dalla 2.65, EasyPal: le portanti interferenti vengono eliminate prima della decodifica (le portanti pilota di EasyPal sono protette).'),
 ]
 
 _lang = "fr"

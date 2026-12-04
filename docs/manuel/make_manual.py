@@ -175,7 +175,8 @@ s += B(["Photo 800×600 nette en environ 2 minutes (mode rapide DATAC1X, 2,2 kHz
         "Reed-Solomon, BSR / FIX, mode hybride.",
         "L'émission <b>suit le mode reçu</b> : on répond à chaque station dans le mode qu'elle utilise.",
         "Mode <b>Auto</b> : le mode et la robustesse s'adaptent aux reports des stations.",
-        "<b>Coupe-QRM</b> à la réception : porteuses, CW, RTTY et BLU voisines effacées.",
+        "<b>Coupe-QRM</b> à la réception : porteuses, CW, RTTY et BLU voisines effacées (modes HFImage, et depuis "
+        "la 2.65 les porteuses brouilleuses devant le décodeur EasyPal, ses porteuses pilotes protégées).",
         "Liste des <b>stations en ligne</b>, <b>Rx Ok</b> avec reports en dB, <b>carte</b> des stations.",
         "Mode <b>hybride</b> (image par Internet, lien par radio), dont l'<b>hybride éclair</b> : annonce radio robuste de 9 s (DATAC13, passe jusqu'à −7 dB).",
         "Jusqu'à <b>8 images de correspondants</b> incrustées dans la vôtre, GIF animés, carte <b>QSL</b>, texte dans le waterfall.",

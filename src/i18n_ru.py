@@ -1327,4 +1327,5 @@ RU = {
     'Mesure terminée. « Copier le rapport », puis collez-le dans un message à F4GOP.': 'Измерение завершено. «Копировать отчёт», затем вставьте его в сообщение для F4GOP.',
     'Mesure de la vitesse terminée': 'Измерение скорости завершено',
     'Copié ✓': 'Скопировано ✓',
+    "Modes HFImage et, depuis la 2.65, EasyPal : les porteuses brouilleuses sont effacées avant le décodage (les porteuses pilotes d'EasyPal sont protégées).": 'Режимы HFImage и, начиная с 2.65, EasyPal: мешающие несущие удаляются перед декодированием (пилотные несущие EasyPal защищены).',
 }

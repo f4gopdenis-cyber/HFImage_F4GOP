@@ -176,7 +176,8 @@ s += B(["Sharp 800×600 photo in about 2 minutes (fast DATAC1X mode, 2.2 kHz wid
         "EasyPal / QSSTV compatible mode: modes A / B / E, QAM4 / 16 / 64, 2.2 or 2.4 kHz, Reed-Solomon, BSR / FIX, "
         "hybrid mode.",
         "Transmission <b>follows the received mode</b>: answer each station in the mode it uses.",
-        "<b>QRM cutter</b> on receive: carriers, CW, RTTY and adjacent SSB signals removed.",
+        "<b>QRM cutter</b> on receive: carriers, CW, RTTY and adjacent SSB signals removed (HFImage modes, and since "
+        "2.65 interfering carriers in front of the EasyPal decoder, its pilot carriers protected).",
         "<b>Stations online</b> list, <b>Rx Ok</b> with reports in dB, <b>map</b> of stations.",
         "<b>Hybrid</b> mode (picture via the Internet, link over the air), including <b>flash hybrid</b>: a robust 9 s "
         "announcement over the air.",

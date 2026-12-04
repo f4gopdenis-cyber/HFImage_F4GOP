@@ -1319,4 +1319,5 @@ ZH = {
     'Mesure terminée. « Copier le rapport », puis collez-le dans un message à F4GOP.': '测量完成。点击“复制报告”，然后粘贴到发给 F4GOP 的消息中。',
     'Mesure de la vitesse terminée': '速度测量完成',
     'Copié ✓': '已复制 ✓',
+    "Modes HFImage et, depuis la 2.65, EasyPal : les porteuses brouilleuses sont effacées avant le décodage (les porteuses pilotes d'EasyPal sont protégées).": 'HFImage 模式以及自 2.65 起的 EasyPal：解码前去除干扰载波（EasyPal 的导频载波受保护）。',
 }

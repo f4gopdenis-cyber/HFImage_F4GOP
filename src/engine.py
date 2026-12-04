@@ -588,6 +588,8 @@ class RxEngine:
         self._drm_poll = 0.0
         self.drm_files = 0           # fichiers reçus en HamDRM (bilan du décodage WAV)
         self.drm_good = {}           # dernier état HamDRM décodé avec des paramètres valides
+        self.drm_qrm = qrmfilter.DrmQrmFilter()    # 2.65 : coupe-porteuse devant le décodeur EasyPal
+        self._drm_up = audio.Upsampler()
         os.makedirs(outdir, exist_ok=True)
 
     def process(self, samples8k: np.ndarray):
@@ -634,6 +636,24 @@ class RxEngine:
                     self._save(res, mode)
                 elif iid in self.saved and call != "?" and not self.saved[iid][3]:
                     self._rename(iid, call)
+
+    def process_drm(self, x48, y8):
+        """2.65 : réception EasyPal en direct. Coupe-QRM actif : le son à 8 kHz passe par le coupe-porteuse
+        (porteuses brouilleuses effacées, pilotes du DRM protégés), puis remonte à 48 kHz ; sinon, son de la
+        carte tel quel."""
+        if self.drm is None:
+            return
+        if not self.qrm:
+            return self.process48(x48)
+        f = self.drm_qrm
+        st = self.drm_status
+        if st.get("fac_valid"):
+            f.offset, f.guard = float(st.get("freq_offset") or 0.0), 12.0
+        elif time.time() - self.drm_t > 5:
+            f.offset, f.guard = 0.0, 30.0
+        z = f.process(y8)
+        if len(z):
+            self.process48(self._drm_up.process(z))
 
     def process48(self, x48: np.ndarray):
         """Son de la carte à 48 kHz (float -1..1) -> démodulateur HamDRM (EasyPal)."""

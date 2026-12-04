@@ -104,3 +104,73 @@ class QrmFilter:
         if not out:
             return np.zeros(0, np.int16)
         return np.clip(np.concatenate(out), -32767, 32767).astype(np.int16)
+
+
+# ---------------------------------------------------------------- 2.65 : coupe-porteuse devant le décodeur EasyPal
+# Mesuré (F4GOP) : une porteuse brouilleuse 6 dB sous le signal EasyPal, près d'une porteuse pilote, faisait
+# perdre toute la synchronisation (aucune trame). Même méthode que pour les modes HFImage : les raies qui
+# dépassent de 10 dB le niveau médian de la bande sont effacées ; les porteuses pilotes du DRM (725, 1475 et
+# 1850 Hz, décalées de l'écart de fréquence mesuré par le décodeur) sont protégées.
+DRM_BAND = (220.0, 2990.0)
+DRM_PILOTS = (725.0, 1475.0, 1850.0)
+DRM_THR_DB = 12.0    # signal EasyPal propre, 3 modes x 3 QAM : raie naturelle la plus forte 7,8 dB (lissage 0,24 s)
+DRM_SMOOTH = 15      # trames (~0,24 s) : une porteuse fixe reste haute, les cellules OFDM se moyennent
+
+
+def clean_drm(x, fs=8000, thr_db=DRM_THR_DB, offset=0.0, guard=12.0):
+    """Coupe-porteuse d'un bloc (8 kHz) pour le décodeur EasyPal -> (sortie, nombre de raies effacées)."""
+    x = np.asarray(x, dtype=np.float64)
+    pad = np.concatenate([np.zeros(N), x, np.zeros(N)])
+    frames = np.lib.stride_tricks.sliding_window_view(pad, N)[::HOP] * _W
+    S = np.fft.rfft(frames, axis=1)
+    f = np.fft.rfftfreq(N, 1 / fs)
+    inb = (f >= DRM_BAND[0]) & (f <= DRM_BAND[1])
+    sub = S[:, inb]
+    P = sub.real ** 2 + sub.imag ** 2
+    Pt = _box(P, DRM_SMOOTH, 0)
+    base = np.median(Pt, axis=1, keepdims=True)
+    bad = Pt > base * 10 ** (thr_db / 10)
+    # une porteuse brouilleuse dure : il faut 5 trames de suite (~0,08 s) ; le début ou la fin d'un
+    # signal EasyPal (moyenne à cheval sur le silence) ne déclenche rien
+    bad &= _box(bad.astype(np.float64), 5, 0) > 0.999
+    nbad = 0
+    if bad.any():
+        bad = _dilate(bad, 2, 1)
+        fb = f[inb]
+        keep = np.zeros(len(fb), bool)
+        for p in DRM_PILOTS:
+            keep |= np.abs(fb - (p + offset)) <= guard
+        bad[:, keep] = False
+        nbad = int(bad.any(axis=0).sum())
+        if nbad:
+            sub[bad] = 0
+            S[:, inb] = sub
+    y = np.fft.irfft(S, N, axis=1) * _W
+    out = np.zeros(len(pad) + N)
+    for i, fr in enumerate(y):
+        out[i * HOP:i * HOP + N] += fr
+    return out[N:N + len(x)] / _NORM, nbad
+
+
+class DrmQrmFilter:
+    """clean_drm() en flux (8 kHz, retard fixe d'environ 0,75 s). `offset` : écart de fréquence (Hz)
+    mesuré par le décodeur, pour garder les porteuses pilotes à leur vraie place."""
+    BLOCK, CTX = 4000, 2048
+
+    def __init__(self):
+        self.buf = np.zeros(self.CTX)
+        self.offset = 0.0
+        self.guard = 30.0           # pas encore synchronisé : protection large autour des pilotes
+        self.cut = 0                # raies effacées dans le dernier bloc (pour le journal / la mesure)
+
+    def process(self, x):
+        self.buf = np.concatenate([self.buf, np.asarray(x, dtype=np.float64)])
+        out = []
+        need = self.CTX + self.BLOCK + self.CTX
+        while len(self.buf) >= need:
+            y, self.cut = clean_drm(self.buf[:need], offset=self.offset, guard=self.guard)
+            out.append(y[self.CTX:self.CTX + self.BLOCK])
+            self.buf = self.buf[self.BLOCK:]
+        if not out:
+            return np.zeros(0)
+        return np.concatenate(out)
