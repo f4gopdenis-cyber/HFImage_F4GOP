@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.62"
+VERSION = "2.63"
 
 
 def _take_profile(argv):
@@ -4623,7 +4623,14 @@ class App(tk.Tk):
         self.after(300, self._tick)
 
     _speed = None                # 2.62 : mesure de la vitesse en cours
-    _rx_prof = {"prep": 0.0, "codec2": 0.0, "drm": 0.0, "chunks": 0, "backlog": 0}
+    _rx_prof = {"prep": 0.0, "codec2": 0.0, "drm": 0.0, "chunks": 0, "backlog": 0, "paused": 0}
+    DRM_HOLD_S = 1.5             # 2.63 : démodulateurs HFImage en pause jusqu'à 1,5 s après le dernier signal EasyPal
+
+    def _datac_paused(self, now=None):
+        """2.63 : signal EasyPal en cours de réception : les démodulateurs HFImage (40 % d'un cœur chez F4GOP)
+        n'ont rien à recevoir sur ce canal ; en pause, le décodeur EasyPal n'est jamais retardé par eux."""
+        t = getattr(self.rx_engine, "drm_t", 0.0) or 0.0
+        return (now or time.time()) - t < self.DRM_HOLD_S
     _in_overflows = 0            # coupures signalées par la carte son (callback d'entrée)
     _in_overflows_seen = 0
     _audio_health_t = 0.0
@@ -8399,7 +8406,10 @@ class App(tk.Tk):
                 if rows:
                     self.ui(self.wf.add_rows, rows)
                 t1 = time.perf_counter()
-                self.rx_engine.process(y)
+                if self._datac_paused():
+                    self._rx_prof["paused"] += 1
+                else:
+                    self.rx_engine.process(y)
                 t2 = time.perf_counter()
                 try:
                     self.rx_engine.process48(x48)          # mode EasyPal (HamDRM)
@@ -10556,6 +10566,7 @@ class App(tk.Tk):
             for k, lab in (("codec2", "démodulateurs HFImage (DATAC…)"), ("drm", "décodeur EasyPal"),
                            ("prep", "conversion, cascade")):
                 L.append("    %-32s %5.1f %% du temps" % (lab, 100 * (P[k] - P0[k]) / dur))
+            L.append("    démodulateurs HFImage en pause (signal EasyPal) : %d paquets" % (P["paused"] - P0["paused"]))
             L.append("    retard de la file de son (pire) : %.1f s" % (P["backlog"] / 10.0))
             L.append("    coupures de son de la carte : %d" % (self._in_overflows - st["ovf0"]))
         if st["lags"]:

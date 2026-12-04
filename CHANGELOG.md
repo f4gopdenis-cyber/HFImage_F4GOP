@@ -1,5 +1,10 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.63 — réception EasyPal plus légère
+
+- Pendant la réception d'un signal EasyPal, les démodulateurs HFImage (DATAC…) se mettent en pause (ils n'ont rien à recevoir sur ce canal à ce moment-là) et reprennent 1,5 s après la fin du signal. Le processeur passe d'environ 40 % d'un cœur à quelques % pendant les images EasyPal, et le décodeur EasyPal ne peut plus être retardé sur un PC lent. Vérifié sur l'enregistrement d'une image EasyPal (image reçue, démodulateurs en pause 97 % du temps), sur une image DATAC1 et sur 3 minutes de bruit (aucune pause).
+- « Mesurer la vitesse » : nombre de paquets de son pendant lesquels les démodulateurs étaient en pause.
+
 ## Version 2.62 — mesurer la vitesse (comme TxPix)
 
 - Menu **Infos → Mesurer la vitesse…** : HFImage se mesure pendant 20 s pendant qu'on s'en sert normalement, puis affiche un rapport : système (processeur, cœurs, écran, thème), temps d'ouverture du programme, processeur utilisé, **réception** (démodulateurs HFImage DATAC…, décodeur EasyPal, conversion et cascade, retard de la file de son, coupures de la carte son), **retard des clics et de l'affichage** (moyen, 95 %, pire), temps de chaque tâche d'affichage, fenêtres ouvertes (carte, sites des stations). Bouton « **Copier le rapport** » pour l'envoyer à F4GOP.
