@@ -411,7 +411,10 @@ s.append(img("galerie.png", 160, "La galerie des dernières images reçues."))
 # ------------------------------------------------------------------ 5
 s.append(PageBreak())
 s.append(P("5. Envoyer une image (modes HFImage)", "h1"))
-s += N(["Onglet <b>TX</b> → <b>Ouvrir une image…</b> (JPG, PNG, GIF, WebP, AVIF, SVG, BMP…).",
+s += N(["Onglet <b>TX</b> → <b>Ouvrir une image…</b> (JPG, PNG, GIF, WebP, AVIF, SVG, BMP…), ou menu Images → "
+        "<b>Choisir une image (vignettes)…</b> : les images du dossier en vignettes, double-clic pour la prendre.",
+        "Liste des stations (clic droit) : <b>toutes les stations</b> ou <b>ma fréquence seulement</b> (± 3 kHz), tri "
+        "par <b>indicatif</b> ou par <b>fréquence</b>, et <b>favoris</b> (marqués +, toujours en tête et toujours affichés).",
         "Choisissez le <b>Mode</b> (Auto conseillé), la <b>Durée max</b> (120 s par défaut), la <b>Largeur</b> "
         "(auto), le <b>Format</b> (avif conseillé) et la <b>Robustesse</b> (Auto conseillé).",
         "HFImage calcule tout seul la taille et la qualité qui tiennent dans la durée : l'image compressée "

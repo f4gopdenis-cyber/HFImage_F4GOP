@@ -1,5 +1,10 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.66 (demandes de Keith Woodley, WASSTV)
+
+- Liste des stations, **clic droit** : **afficher toutes les stations** ou **ma fréquence seulement** (± 3 kHz, fréquence du CAT ou de la case Fréquence) ; **trier par indicatif** ou **par fréquence** (stations d'une même fréquence groupées) ; **+ Favori** : stations favorites marquées « + », toujours en tête et toujours affichées. Réglages gardés.
+- Menu Images → **« Choisir une image (vignettes)… »** : les images d'un dossier en vignettes (la plus récente d'abord), bouton « Dossier… », double-clic : l'image va dans l'onglet TX.
+
 ## Version 2.65 — coupe-porteuse devant le décodeur EasyPal
 
 - Le **coupe-QRM** de réception (Réglages, coché par défaut) protège maintenant aussi le décodeur EasyPal : les porteuses brouilleuses fixes (plus de 12 dB au-dessus du niveau moyen du signal, pendant au moins 0,08 s) sont effacées avant le décodage ; les trois porteuses pilotes d'EasyPal (725, 1475, 1850 Hz, suivies avec l'écart de fréquence mesuré) sont protégées.

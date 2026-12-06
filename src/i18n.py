@@ -2110,6 +2110,18 @@ T = [
     ('Mesure de la vitesse terminée', 'Speed measurement finished', 'Geschwindigkeitsmessung beendet', 'Medición de velocidad terminada', 'Misura della velocità terminata'),
     ('Copié ✓', 'Copied ✓', 'Kopiert ✓', 'Copiado ✓', 'Copiato ✓'),
     ("Modes HFImage et, depuis la 2.65, EasyPal : les porteuses brouilleuses sont effacées avant le décodage (les porteuses pilotes d'EasyPal sont protégées).", "HFImage modes and, since 2.65, EasyPal: interfering carriers are removed before decoding (EasyPal's pilot carriers are protected).", 'HFImage-Modi und seit 2.65 EasyPal: störende Träger werden vor der Dekodierung entfernt (die Pilotträger von EasyPal bleiben geschützt).', 'Modos HFImage y, desde la 2.65, EasyPal: las portadoras interferentes se eliminan antes de decodificar (las portadoras piloto de EasyPal están protegidas).', 'Modi HFImage e, dalla 2.65, EasyPal: le portanti interferenti vengono eliminate prima della decodifica (le portanti pilota di EasyPal sono protette).'),
+    ('Choisir une image (vignettes)…', 'Choose a picture (thumbnails)…', 'Bild auswählen (Miniaturen)…', 'Elegir una imagen (miniaturas)…', "Scegli un'immagine (miniature)…"),
+    ('Choisir une image', 'Choose a picture', 'Bild auswählen', 'Elegir una imagen', "Scegli un'immagine"),
+    ('Dossier…', 'Folder…', 'Ordner…', 'Carpeta…', 'Cartella…'),
+    ("Double-clic : mettre l'image dans l'onglet TX", 'Double-click: put the picture in the TX tab', 'Doppelklick: Bild in den TX-Reiter', 'Doble clic: poner la imagen en la pestaña TX', "Doppio clic: metti l'immagine nella scheda TX"),
+    ('Aucune image dans ce dossier', 'No picture in this folder', 'Kein Bild in diesem Ordner', 'Ninguna imagen en esta carpeta', 'Nessuna immagine in questa cartella'),
+    ('Afficher toutes les stations', 'Show all stations', 'Alle Stationen anzeigen', 'Mostrar todas las estaciones', 'Mostra tutte le stazioni'),
+    ('Afficher ma fréquence seulement (± 3 kHz)', 'Show my frequency only (± 3 kHz)', 'Nur meine Frequenz anzeigen (± 3 kHz)', 'Mostrar solo mi frecuencia (± 3 kHz)', 'Mostra solo la mia frequenza (± 3 kHz)'),
+    ('Trier par indicatif', 'Sort by callsign', 'Nach Rufzeichen sortieren', 'Ordenar por indicativo', 'Ordina per nominativo'),
+    ('Trier par fréquence', 'Sort by frequency', 'Nach Frequenz sortieren', 'Ordenar por frecuencia', 'Ordina per frequenza'),
+    ('+ Favori', '+ Favourite', '+ Favorit', '+ Favorito', '+ Preferito'),
+    ('Retirer des favoris', 'Remove from favourites', 'Aus Favoriten entfernen', 'Quitar de favoritos', 'Rimuovi dai preferiti'),
+    ('* = en émission    HYB = mode hybride    + = favori', '* = transmitting    HYB = hybrid mode    + = favourite', '* = sendet    HYB = Hybridmodus    + = Favorit', '* = transmitiendo    HYB = modo híbrido    + = favorito', '* = in trasmissione    HYB = modo ibrido    + = preferito'),
 ]
 
 _lang = "fr"

@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.65"
+VERSION = "2.66"
 
 
 def _take_profile(argv):
@@ -1381,6 +1381,7 @@ class App(tk.Tk):
         m.add_cascade(label="CAT", menu=self.cat_menu)
         i = tk.Menu(m, tearoff=0)
         i.add_command(label="Ouvrir une image…", command=self.open_image)
+        i.add_command(label="Choisir une image (vignettes)…", command=self.pick_image)       # 2.66
         i.add_command(label="Coller l'image (Ctrl+V)", command=self.paste_image)
         i.add_command(label="Envoyer un fichier…", command=self.send_file)
         i.add_command(label="Mes conditions de trafic…", command=self.trafic_dialog)
@@ -2798,7 +2799,7 @@ class App(tk.Tk):
         self.lb_rxok = tk.Label(head, text="", bg=GREEN, fg=FG_DARK, anchor="e",
                                 font=("TkDefaultFont", 9, "bold"))
         self.lb_rxok.pack(side="right", padx=(0, 4))
-        tk.Label(box, text="* = en émission    HYB = mode hybride", bg=GREEN, fg=FG_DARK, anchor="w",
+        tk.Label(box, text="* = en émission    HYB = mode hybride    + = favori", bg=GREEN, fg=FG_DARK, anchor="w",
                  font=("TkDefaultFont", 8)).pack(side="bottom", fill="x", padx=4)   # légende toujours visible
         # séparateur réglable entre la liste des stations et Rx Ok (position gardée)
         split = tk.PanedWindow(box, orient="horizontal", bg=GREEN, sashwidth=6, sashrelief="raised", bd=0,
@@ -2833,8 +2834,52 @@ class App(tk.Tk):
         menu.add_command(label="Signaler ma présence (QRV)", command=self.send_qrv)
         menu.add_command(label="Aller sur la fréquence de cette station", command=self._qsy_station)
         menu.add_command(label="Vider la liste des stations", command=self._heard_clear)
+        # 2.66 (Keith Woodley) : liste des stations : toutes / ma fréquence, tri, favoris
+        self.v_heard_show = tk.StringVar(value=self.conf.get("heard_show", "all"))
+        self.v_heard_sort = tk.StringVar(value=self.conf.get("heard_sort", "call"))
+        self.heard_favs = set(str(c).upper() for c in self.conf.get("heard_favs", []))
+
+        def list_prefs():
+            self.conf["heard_show"] = self.v_heard_show.get()
+            self.conf["heard_sort"] = self.v_heard_sort.get()
+            self._save_conf_file()
+            self._heard_refresh()
+        nfix = menu.index("end")
+        menu.add_separator()
+        menu.add_radiobutton(label="Afficher toutes les stations", variable=self.v_heard_show, value="all",
+                             command=list_prefs)
+        menu.add_radiobutton(label="Afficher ma fréquence seulement (± 3 kHz)", variable=self.v_heard_show,
+                             value="freq", command=list_prefs)
+        menu.add_separator()
+        menu.add_radiobutton(label="Trier par indicatif", variable=self.v_heard_sort, value="call",
+                             command=list_prefs)
+        menu.add_radiobutton(label="Trier par fréquence", variable=self.v_heard_sort, value="freq",
+                             command=list_prefs)
+        menu.add_separator()
+        menu.add_command(label="+ Favori", command=self._heard_fav_toggle)
+        self._heard_menu_fav = menu.index("end")
+
+        def popup(e, m=menu):
+            w = e.widget
+            if w is self.lst_heard and self._heard_names:
+                i = w.nearest(e.y)                 # la station sous la souris devient la station choisie
+                w.selection_clear(0, "end")
+                w.selection_set(i)
+            call = self._heard_selected()
+            last = m.index("end")
+            for k in range(nfix + 1, last + 1):
+                try:
+                    m.entryconfigure(k, state="normal" if w is not self.lst_rxok else "disabled")
+                except tk.TclError:
+                    pass
+            if call and w is self.lst_heard:
+                lab = (tr("Retirer des favoris") if call in self.heard_favs else tr("+ Favori")) + f" : {call}"
+                m.entryconfigure(self._heard_menu_fav, label=lab, state="normal")
+            else:
+                m.entryconfigure(self._heard_menu_fav, label=tr("+ Favori"), state="disabled")
+            m.tk_popup(e.x_root, e.y_root)
         for w in (self.lst_heard, self.lst_rxok, self.lb_heard):
-            w.bind("<Button-3>", lambda e, m=menu: m.tk_popup(e.x_root, e.y_root))
+            w.bind("<Button-3>", popup)
         self._heard_names, self._rxok_names = [], []
         self._heard_refresh()
 
@@ -3554,6 +3599,25 @@ class App(tk.Tk):
         if messagebox.askyesno(APP, tr("Aller sur") + f" {hz / 1e6:.3f} MHz ({call}) ?"):
             self._qsy(hz, side)
 
+    def _heard_selected(self):
+        sel = self.lst_heard.curselection()
+        if not sel or sel[0] >= len(self._heard_names):
+            return None
+        return self._heard_names[sel[0]]
+
+    def _heard_fav_toggle(self, call=None):
+        """2.66 (Keith Woodley) : stations favorites : en tête de liste, marquées +, gardées."""
+        call = call or self._heard_selected()
+        if not call or call == (self.mycall() or "").upper():
+            return
+        if call in self.heard_favs:
+            self.heard_favs.discard(call)
+        else:
+            self.heard_favs.add(call)
+        self.conf["heard_favs"] = sorted(self.heard_favs)
+        self._save_conf_file()
+        self._heard_refresh()
+
     def _heard_clear(self):
         self.heard.clear()
         self._heard_refresh()
@@ -3572,7 +3636,20 @@ class App(tk.Tk):
             me = (self.mycall() or "").upper() if self.net is not None and self.net_ok else ""
         except AttributeError:
             me = ""
-        self._heard_names = ([me] if me else []) + sorted((set(on) | set(self.heard)) - {me})
+        others = (set(on) | set(self.heard)) - {me}
+        favs = getattr(self, "heard_favs", set())
+
+        def fq(c):
+            return (on.get(c) or {}).get("freq") or self.heard.get(c, {}).get("freq")
+        if getattr(self, "v_heard_show", None) is not None and self.v_heard_show.get() == "freq":
+            # 2.66 : ma fréquence seulement (± 3 kHz) ; les favoris restent toujours affichés
+            mine = self.rig_freq
+            others = {c for c in others if c in favs or (mine and fq(c) and abs(float(fq(c)) - mine) <= 3000)}
+        if getattr(self, "v_heard_sort", None) is not None and self.v_heard_sort.get() == "freq":
+            key = lambda c: (c not in favs, float(fq(c) or 1e12), c)
+        else:
+            key = lambda c: (c not in favs, c)
+        self._heard_names = ([me] if me else []) + sorted(others, key=key)
         # colonne de l'indicatif à la largeur du plus long (PA0041SWL, F4FRC/P…) : colonnes alignées
         cw = max([7] + [len(c) for c in self._heard_names])
         P = self.look.palette() if hasattr(self, "look") else None
@@ -3585,7 +3662,7 @@ class App(tk.Tk):
                              self._c("#c01818" if self.tx_busy else "#000000")))
                 continue
             hyb = self._is_hyb(c, on)
-            tag = " HYB" if hyb else ""                                # HYB = mode hybride, après la fréquence
+            tag = (" HYB" if hyb else "") + (" +" if c in favs else "")   # HYB = hybride ; + = favori
             h = self.heard.get(c, {})
             if c in on:
                 d = on[c]
@@ -5245,6 +5322,23 @@ class App(tk.Tk):
             return
         self.conf["last_img_dir"] = os.path.dirname(p)
         self.load_image(p)
+
+    def pick_image(self):
+        """2.66 (Keith Woodley) : les images du dossier en vignettes ; double-clic : onglet TX."""
+        import imgpicker
+        w = getattr(self, "_picker", None)
+        if w is not None and w.alive():
+            w.win.deiconify()
+            w.win.lift()
+            return
+
+        def pick(p):
+            self.show_tab("tx")
+            self.load_image(p)
+
+        def folder(d):
+            self.conf["last_img_dir"] = d
+        self._picker = imgpicker.ImagePicker(self, self._img_dir(), pick, tr=tr, on_folder=folder)
 
     PASTE_EXT = (".jpg", ".jpeg", ".png", ".svg", ".svgz", ".bmp", ".gif", ".webp", ".avif", ".tif", ".tiff")
 
