@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.66"
+VERSION = "2.67"
 
 
 def _take_profile(argv):
@@ -653,6 +653,15 @@ def _active_toplevel(root):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
+        # 2.67 (F4GOP) : la fenêtre restait visible pendant sa mise en place (petite, puis agrandie, puis
+        # les zones qui se replacent) ; elle reste transparente jusqu'à ce que tout soit en place
+        self._hidden_start = False
+        try:
+            self.attributes("-alpha", 0.0)
+            self._hidden_start = True
+        except tk.TclError:
+            pass
+        self.after(1550, self._reveal)              # même en cas d'erreur plus loin : jamais invisible
         _front_messages(self)
         self.title(f"{APP} {VERSION}" + (f" — {PROFILE}" if PROFILE else ""))
         self._set_icon()
@@ -1565,7 +1574,20 @@ class App(tk.Tk):
         lnk.Description = f"HFImage F4GOP — {prof}"
         lnk.Save()
 
+    def _reveal(self):
+        """Fenêtre principale montrée, une fois mise en place (2.67)."""
+        if not self._hidden_start:
+            return
+        self._hidden_start = False
+        try:
+            self.attributes("-alpha", 1.0)
+            self.lift()
+        except tk.TclError:
+            pass
+
     def _startup_dialogs(self):
+        if self.first_run or self.conf.get("licence_ok") != self.LICENCE_VERSION:
+            self._reveal()                        # licence ou assistant : on montre tout de suite
         self._licence_first_run()
         try:
             if self.winfo_exists() and (self.first_run or not self.v_call.get().strip()):

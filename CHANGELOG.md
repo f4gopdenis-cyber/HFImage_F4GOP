@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.67 (signalé par F4GOP)
+
+- Ouverture du programme : la fenêtre restait visible pendant sa mise en place (taille normale, puis agrandie, puis les zones et les fenêtres détachées qui se replaçaient). Elle reste maintenant transparente pendant cette mise en place (environ 1,5 s) et apparaît d'un coup, déjà en place. La licence ou l'assistant du premier démarrage s'affichent tout de suite, comme avant ; et la fenêtre s'affiche dans tous les cas au bout de 1,5 s.
+
 ## Version 2.66 (demandes de Keith Woodley, WASSTV)
 
 - Liste des stations, **clic droit** : **afficher toutes les stations** ou **ma fréquence seulement** (± 3 kHz, fréquence du CAT ou de la case Fréquence) ; **trier par indicatif** ou **par fréquence** (stations d'une même fréquence groupées) ; **+ Favori** : stations favorites marquées « + », toujours en tête et toujours affichées. Réglages gardés.
