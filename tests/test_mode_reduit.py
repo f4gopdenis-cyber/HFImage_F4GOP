@@ -50,6 +50,14 @@ class ModeReduit(unittest.TestCase):
                 self.assertEqual(a.cmp_pic.pil.size, (200, 100))         # image TX recopiée
                 a._show_message("VK6NJP", "hello")
                 self.assertIn("hello", a.cmp_msg.cget("text"))
+                a._show_translation(1, "hello", "fr", ("bonjour", "en"))     # 2.70 : traduction aussi
+                self.assertIn("bonjour", a.cmp_msg.cget("text"))
+                with mock.patch.object(a, "paste_image") as pi:             # 2.70 : Ctrl+V colle l'image TX
+                    a._cmp_side_set("RX")
+                    from types import SimpleNamespace
+                    self.assertEqual(a._ctrl_v(SimpleNamespace(widget=a.cmp_pic)), "break")
+                    pi.assert_called_once()
+                    self.assertEqual(a._cmp_side, "TX")
                 a.geometry("690x740+50+60")
                 _wait(a, 0.3)
                 a.set_compact(False)

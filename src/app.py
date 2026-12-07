@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.69"
+VERSION = "2.70"
 
 
 def _take_profile(argv):
@@ -1653,7 +1653,31 @@ class App(tk.Tk):
         self.cmp_pic.bind("<ButtonPress-1>", lambda e: setattr(self, "_cmp_p0", (e.x, e.y)), add="+")
         self.cmp_pic.bind("<ButtonRelease-1>", self._cmp_pic_click, add="+")
         self.cmp_pic.bind("<Double-Button-1>", lambda e: self._cmp_side == "RX" and self._rx_full(), add="+")
+        self.cmp_pic.bind("<Button-3>", self._cmp_menu)
         self._cmp_side_set(getattr(self, "_cmp_side", "RX"))
+        try:                                      # 2.70 : glisser-déposer aussi sur le mode réduit
+            dropfiles.hook(self, [f] + dropfiles.all_widgets(f), self._dropped)
+        except Exception:
+            pass
+
+    def _cmp_menu(self, e):
+        """2.70 : clic droit sur l'image du mode réduit : copier, enregistrer, coller, ouvrir."""
+        m = tk.Menu(self, tearoff=0)
+        img = self.cmp_pic.pil
+        m.add_command(label=tr("Copier l'image"), command=lambda: self.copy_image(img),
+                      state="normal" if img is not None else "disabled")
+        if self._cmp_side == "RX":
+            m.add_command(label=tr("Enregistrer l'image sous…"), command=lambda: self.save_rx_image(img),
+                          state="normal" if img is not None else "disabled")
+        m.add_separator()
+        m.add_command(label=tr("Coller une image (Ctrl+V)"),
+                      command=lambda: (self.paste_image(), self._cmp_side_set("TX")))
+        m.add_command(label=tr("Ouvrir une image…"), command=lambda: (self.open_image(), self._cmp_side_set("TX")))
+        m.add_command(label=tr("Choisir une image (vignettes)…"), command=self.pick_image)
+        try:
+            m.tk_popup(e.x_root, e.y_root)
+        finally:
+            m.grab_release()
 
     def _rx_full(self):
         """Double-clic sur l'image RX du mode réduit : ouverte en grand (comme dans l'onglet RX)."""
@@ -5601,9 +5625,12 @@ class App(tk.Tk):
             cls = ""
         if cls in ("Entry", "TEntry", "Text", "TCombobox", "Spinbox", "TSpinbox"):
             return None
-        if not self._tab_shown("tx") and not self.dock.detached("tx"):
+        compact = self.conf.get("compact") and self.cmp is not None
+        if not compact and not self._tab_shown("tx") and not self.dock.detached("tx"):
             return None
         self.paste_image()
+        if compact:
+            self._cmp_side_set("TX")              # 2.70 : mode réduit : Ctrl+V colle l'image à émettre
         return "break"
 
     def paste_image(self):
@@ -9220,6 +9247,13 @@ class App(tk.Tk):
         self.msgbox.tag_configure("trad", foreground="#1f4fa8")
         self.msgbox.configure(state="disabled")
         self.log(tr("Traduction du message") + f" ({pair}) : {out[:80]}")
+        if text and text in (getattr(self, "_cmp_msg", "") or ""):     # 2.70 : mode réduit : traduction aussi
+            self._cmp_msg = self._cmp_msg.split("\n↳")[0] + f"\n↳ {out}"
+            if self.cmp is not None:
+                try:
+                    self.cmp_msg.configure(text=self._cmp_msg)
+                except tk.TclError:
+                    pass
         if getattr(self, "msgwin", None) is not None and self.msgwin.winfo_exists():
             self.msgwin.set_translation(iid, text, out, pair)
 

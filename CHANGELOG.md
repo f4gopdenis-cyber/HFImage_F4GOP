@@ -1,5 +1,10 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.70 — mode réduit (signalé par F4GOP)
+
+- Mode réduit : la **traduction** des messages reçus s'affiche aussi sous « Dernier message » (elle n'allait que dans le cadre Messages du mode complet, caché).
+- Mode réduit : **Ctrl+V** colle l'image copiée (et passe sur TX), le **glisser-déposer** d'une image marche, et un **clic droit sur l'image** propose Copier l'image, Enregistrer l'image sous…, Coller une image, Ouvrir une image…, Choisir une image (vignettes)….
+
 ## Version 2.69 — mise à jour dans un dossier protégé
 
 - Windows : quand HFImage est dans un dossier protégé (directement dans **C:\**, dans Program Files…), la mise à jour ne pouvait pas remplacer le programme (« Access is denied »). HFImage propose maintenant de le faire **avec les droits administrateur** : Windows demande son accord (« Voulez-vous autoriser… »), puis un petit script attend la fermeture d'HFImage, met la nouvelle version à sa place et la relance (sans droits administrateur). Si l'on refuse, le message habituel dit où se trouve la nouvelle version.
