@@ -761,7 +761,7 @@ void channel_decoding(void)
           MSCAvailable=true;
           /* HFImage 2.64 : QSSTV forçait ici SNR_estimation_valid = 0 (fiabilité des porteuses = |H| seul).
              On garde la mesure du bruit porteuse par porteuse (bruit plus fort ou brouilleur sur une partie
-             de la bande) : sur un enregistrement réel (F4DDK), trames perdues 38/165 -> 5. */
+             de la bande) : sur un enregistrement réel (F4DDK), trames perdues 38/165 -> 5 (2.72 : -> 2). */
           if (SNR_estimation_valid < 1)
             {
               for (i = 0; i < lMSC; i++)
@@ -803,7 +803,9 @@ void channel_decoding(void)
                     /* HFImage 2.64 : plus d'exit() (il fermait tout le programme) ; rapport à la médiane */
                     double nd = noise_power_density[MSC_Demapper_symbolwise[frame_index - 1][i]];
                     double r = (nd > 0.0) ? nd / hfi_med_noise : 1.0;
-                    SNR_estimation[i] = part1 / sqrt(r > 1.0 ? r : 1.0);
+                    /* 2.72 : les porteuses plus propres que la médiane sont aussi un peu favorisées (jusqu'à
+                       4 fois en puissance) : F6CEE en QSB, image complète 2,5 s plus tôt ; bruit blanc : identique */
+                    SNR_estimation[i] = part1 / sqrt(r > 0.25 ? r : 0.25);
                   }
                 }
             }
