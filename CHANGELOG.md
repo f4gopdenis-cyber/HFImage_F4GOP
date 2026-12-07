@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.69 — mise à jour dans un dossier protégé
+
+- Windows : quand HFImage est dans un dossier protégé (directement dans **C:\**, dans Program Files…), la mise à jour ne pouvait pas remplacer le programme (« Access is denied »). HFImage propose maintenant de le faire **avec les droits administrateur** : Windows demande son accord (« Voulez-vous autoriser… »), puis un petit script attend la fermeture d'HFImage, met la nouvelle version à sa place et la relance (sans droits administrateur). Si l'on refuse, le message habituel dit où se trouve la nouvelle version.
+
 ## Version 2.68 — mode réduit (demandé par Gary M0GRY)
 
 - **Mode réduit**, comme dans TxPix : bouton « Mode réduit » dans la barre du haut (style Moderne) ou Fenêtres → Mode réduit. Fenêtre d'environ **683 × 728**, pour tenir à côté de TxPix. La colonne de gauche reste (état, boutons, cascade, stations) ; la partie droite montre l'**image RX ou TX** (bouton RX / TX ; en TX, un clic ouvre une image ; en RX, double-clic : en grand), le **dernier message** et les boutons **Mode complet**, **Carte**, **Réglages**. Barre du haut resserrée. Chaque mode garde sa taille et sa place, et HFImage se rouvre dans le dernier mode utilisé.

@@ -1347,4 +1347,6 @@ RU = {
     'Dernier message': 'Последнее сообщение',
     'Aucun message': 'Нет сообщений',
     'Cliquez ici pour ouvrir une image': 'Щёлкните здесь, чтобы открыть изображение',
+    'Windows refuse de remplacer le programme dans son dossier ({0}). HFImage peut le faire avec les droits administrateur : Windows va demander votre accord. Continuer ?': 'Windows не разрешает заменить программу в её папке ({0}). HFImage может сделать это с правами администратора: Windows запросит ваше согласие. Продолжить?',
+    'Mise à jour installée (droits administrateur), redémarrage.': 'Обновление установлено (права администратора), перезапуск.',
 }

@@ -286,6 +286,48 @@ def install(new_exe):
     return True
 
 
+def access_denied(err):
+    """L'échec vient-il d'un refus d'accès de Windows (dossier protégé : C:\\, Program Files…) ?"""
+    c = err.__cause__ if isinstance(err, InstallError) else err
+    return isinstance(c, PermissionError) or getattr(c, "winerror", None) == 5
+
+
+def elevated_script(exe, new_exe, pid, launch=True):
+    """Petit script lancé avec les droits administrateur : attend la fermeture d'HFImage, copie la nouvelle
+    version à sa place, relance HFImage sans droits administrateur (par l'explorateur) et s'efface."""
+    return "\r\n".join([
+        "@echo off",
+        ":wait",
+        f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)',
+        "set n=0",
+        ":copy",
+        f'copy /Y "{new_exe}" "{exe}" >nul && goto ok',
+        "set /a n+=1",
+        "if %n% GEQ 20 goto end",
+        "ping -n 2 127.0.0.1 >nul",
+        "goto copy",
+        ":ok",
+        f'del "{new_exe}" >nul 2>&1',
+        f'start "" explorer.exe "{exe}"' if launch else "rem",
+        ":end",
+        '(goto) 2>nul & del "%~f0"',
+        ""])
+
+
+def install_elevated(new_exe):
+    """2.69 (dossier protégé, ex. HFImage dans C:\\) : remplacement fait par un script lancé avec les droits
+    administrateur (Windows demande « Voulez-vous autoriser… »). -> True si accepté : l'appelant se ferme."""
+    if not (WIN and frozen()):
+        return False
+    import ctypes
+    exe = os.path.abspath(sys.executable)
+    bat = os.path.join(work_dir(), "HFImage_update.cmd")
+    with open(bat, "w", encoding="mbcs", errors="replace") as f:
+        f.write(elevated_script(exe, os.path.abspath(new_exe), os.getpid()))
+    r = ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f'/c "{bat}"', work_dir(), 0)
+    return int(r) > 32                       # <= 32 : refusé (Non) ou impossible
+
+
 def refresh_icon(path):
     """Prévient l'explorateur Windows que le fichier a changé (nouvelle icône)."""
     if not sys.platform.startswith("win"):

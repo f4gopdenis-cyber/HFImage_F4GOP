@@ -1339,4 +1339,6 @@ ZH = {
     'Dernier message': '最新消息',
     'Aucun message': '无消息',
     'Cliquez ici pour ouvrir une image': '点击此处打开图像',
+    'Windows refuse de remplacer le programme dans son dossier ({0}). HFImage peut le faire avec les droits administrateur : Windows va demander votre accord. Continuer ?': 'Windows 拒绝替换其文件夹中的程序（{0}）。HFImage 可以使用管理员权限完成：Windows 会请求您的同意。继续吗？',
+    'Mise à jour installée (droits administrateur), redémarrage.': '更新已安装（管理员权限），正在重启。',
 }

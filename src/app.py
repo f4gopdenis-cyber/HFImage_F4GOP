@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.68"
+VERSION = "2.69"
 
 
 def _take_profile(argv):
@@ -10468,6 +10468,23 @@ class App(tk.Tk):
     def _update_failed(self, e):
         self.upd_busy = False
         self.log_exc("Mise à jour", e)
+        if isinstance(e, updater.InstallError) and os.path.exists(e.path) and updater.access_denied(e) \
+                and sys.platform.startswith("win") and updater.frozen():
+            # 2.69 : dossier protégé (HFImage dans C:\, Program Files…) : remplacement avec l'accord de Windows
+            if messagebox.askyesno(APP, tr("Windows refuse de remplacer le programme dans son dossier ({0}). "
+                                           "HFImage peut le faire avec les droits administrateur : Windows va "
+                                           "demander votre accord. Continuer ?").format(
+                                               os.path.dirname(os.path.abspath(sys.executable)))):
+                try:
+                    ok = updater.install_elevated(e.path)
+                except Exception as e2:
+                    ok = False
+                    self.log_exc("Mise à jour", e2)
+                if ok:
+                    self.log("Mise à jour installée (droits administrateur), redémarrage.")
+                    self._update_banner(tr("Mise à jour téléchargée et vérifiée — redémarrage…"), "#7ed957")
+                    self.after(500, self._quit)
+                    return
         if isinstance(e, updater.InstallError) and os.path.exists(e.path):
             # 2.58 : téléchargée et vérifiée, mais pas mise en place (disque réseau, dossier protégé…)
             msg = tr("La nouvelle version est téléchargée et vérifiée, mais elle n'a pas pu remplacer le programme "
