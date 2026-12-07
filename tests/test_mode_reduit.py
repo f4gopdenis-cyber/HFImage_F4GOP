@@ -37,6 +37,15 @@ class ModeReduit(unittest.TestCase):
                 raise unittest.SkipTest(str(e))
             try:
                 _wait(a, 1.8)
+
+                def pos():
+                    return {k: p.sash_coord(0) for k, p in a.panes.items() if len(p.panes()) >= 2}
+                avant = pos()
+                a.set_compact(True)
+                _wait(a, 0.8)
+                a.set_compact(False)
+                _wait(a, 1.2)
+                self.assertEqual(pos(), avant)                         # 2.71 : disposition complète intacte
                 a.lb_rx.set_image(Image.new("RGB", (320, 240), "red"))
                 a.set_compact(True)
                 _wait(a, 0.5)

@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.71 — mode réduit (signalé par F4GOP)
+
+- Retour au mode complet : la disposition d'avant (cascade, liste des stations…) est retrouvée telle quelle. En mode réduit, la colonne de gauche plus basse écrasait les tailles du mode complet ; le mode réduit a maintenant ses propres tailles, enregistrées à part (liste des stations un peu moins haute par défaut, pour laisser la place à la cascade).
+
 ## Version 2.70 — mode réduit (signalé par F4GOP)
 
 - Mode réduit : la **traduction** des messages reçus s'affiche aussi sous « Dernier message » (elle n'allait que dans le cadre Messages du mode complet, caché).

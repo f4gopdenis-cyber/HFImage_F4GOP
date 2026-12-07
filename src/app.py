@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.70"
+VERSION = "2.71"
 
 
 def _take_profile(argv):
@@ -1775,6 +1775,7 @@ class App(tk.Tk):
             pass
         self._save_conf_file()
         self.after(200, self._restore_layout)
+        self.after(700, self._restore_layout)     # 2.71 : une 2e fois, une fois la fenêtre à sa taille
 
     def _reveal(self):
         """Fenêtre principale montrée, une fois mise en place (2.67)."""
@@ -10613,20 +10614,28 @@ class App(tk.Tk):
             if not self.conf.get("compact"):
                 self.conf["win_zoomed"] = zoomed
             lay = {}
+            cmp_lay = dict(self.conf.get("layout_cmp") or {})
             for k, side in self._LAYOUT.items():
                 p = self.panes.get(k)
                 if p is None or len(p.panes()) < 2:
                     continue
-                if self.conf.get("compact") and k not in ("left", "stlists"):
-                    # mode réduit : zones du mode complet cachées -> leurs tailles enregistrées restent
+                if self.conf.get("compact"):
+                    # 2.71 (F4GOP) : en mode réduit, les tailles du mode complet ne sont jamais touchées ;
+                    # celles de la colonne de gauche réduite sont gardées à part (layout_cmp)
                     old = (self.conf.get("layout") or {}).get(k)
                     if old is not None:
                         lay[k] = old
+                    if k in ("left", "stlists"):
+                        x, y = p.sash_coord(0)
+                        pos = x if str(p.cget("orient")) == "horizontal" else y
+                        cmp_lay[k] = pos if side == "first" else self._pane_len(p) - pos
                     continue
                 x, y = p.sash_coord(0)
                 pos = x if str(p.cget("orient")) == "horizontal" else y
                 lay[k] = pos if side == "first" else self._pane_len(p) - pos
             self.conf["layout"] = lay
+            if cmp_lay:
+                self.conf["layout_cmp"] = cmp_lay
             self.conf["detached"] = self.dock.saved()
             self.conf.pop("panes", None)
             with open(CONF_PATH, "w", encoding="utf-8") as f:
@@ -10635,7 +10644,13 @@ class App(tk.Tk):
             pass
 
     def _restore_layout(self):
-        for k, size in (self.conf.get("layout") or {}).items():
+        lay = dict(self.conf.get("layout") or {})
+        if self.conf.get("compact"):              # 2.71 : colonne de gauche du mode réduit à part
+            cl = self.conf.get("layout_cmp") or {}
+            lay["left"] = cl.get("left", 150)     # liste des stations moins haute : la cascade garde sa place
+            if "stlists" in cl:
+                lay["stlists"] = cl["stlists"]
+        for k, size in lay.items():
             p = self.panes.get(k)
             if p is None or self._LAYOUT.get(k) is None:
                 continue
