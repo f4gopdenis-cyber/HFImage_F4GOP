@@ -2122,6 +2122,13 @@ T = [
     ('+ Favori', '+ Favourite', '+ Favorit', '+ Favorito', '+ Preferito'),
     ('Retirer des favoris', 'Remove from favourites', 'Aus Favoriten entfernen', 'Quitar de favoritos', 'Rimuovi dai preferiti'),
     ('* = en émission    HYB = mode hybride    + = favori', '* = transmitting    HYB = hybrid mode    + = favourite', '* = sendet    HYB = Hybridmodus    + = Favorit', '* = transmitiendo    HYB = modo híbrido    + = favorito', '* = in trasmissione    HYB = modo ibrido    + = preferito'),
+    ('Mode réduit (à côté de TxPix)', 'Compact mode (next to TxPix)', 'Kompaktmodus (neben TxPix)', 'Modo reducido (junto a TxPix)', 'Modalità ridotta (accanto a TxPix)'),
+    ('Mode complet', 'Full mode', 'Vollmodus', 'Modo completo', 'Modalità completa'),
+    ('Mode réduit', 'Compact mode', 'Kompaktmodus', 'Modo reducido', 'Modalità ridotta'),
+    ('Carte', 'Map', 'Karte', 'Mapa', 'Mappa'),
+    ('Dernier message', 'Last message', 'Letzte Nachricht', 'Último mensaje', 'Ultimo messaggio'),
+    ('Aucun message', 'No message', 'Keine Nachricht', 'Ningún mensaje', 'Nessun messaggio'),
+    ('Cliquez ici pour ouvrir une image', 'Click here to open a picture', 'Hier klicken, um ein Bild zu öffnen', 'Haga clic aquí para abrir una imagen', "Fare clic qui per aprire un'immagine"),
 ]
 
 _lang = "fr"

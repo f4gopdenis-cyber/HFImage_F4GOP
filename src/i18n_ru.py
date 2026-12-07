@@ -1340,4 +1340,11 @@ RU = {
     '+ Favori': '+ Избранное',
     'Retirer des favoris': 'Убрать из избранного',
     '* = en émission    HYB = mode hybride    + = favori': '* = передаёт    HYB = гибридный режим    + = избранное',
+    'Mode réduit (à côté de TxPix)': 'Компактный режим (рядом с TxPix)',
+    'Mode complet': 'Полный режим',
+    'Mode réduit': 'Компактный режим',
+    'Carte': 'Карта',
+    'Dernier message': 'Последнее сообщение',
+    'Aucun message': 'Нет сообщений',
+    'Cliquez ici pour ouvrir une image': 'Щёлкните здесь, чтобы открыть изображение',
 }

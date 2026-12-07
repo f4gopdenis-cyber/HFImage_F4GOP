@@ -327,6 +327,9 @@ s.append(P("Menu <b>Windows</b>: tick an area to turn it into a <b>separate wind
 s += B(["Separate windows always stay <b>in front of</b> the main window and are minimised with it.",
         "Untick the area, or close its window, to put it back. “Put everything back in the main window” gathers "
         "everything; “Settings → Original window layout” too.",
+        "<b>Compact mode</b> (button in the top bar, or Windows → Compact mode): a window of about 683 × 728 to fit "
+        "next to TxPix; the left column stays, the right part shows the RX or TX picture, the last message and the "
+        "Full mode, Map and Settings buttons. Each mode keeps its own size and place.",
         "The layout is kept from one session to the next: it is saved as soon as you release a divider, even if the "
         "PC is then switched off with HFImage open. For a <b>bigger waterfall</b>, drag down the divider between the "
         "waterfall and the “Stations / Rx Ok” list.",

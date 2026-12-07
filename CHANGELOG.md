@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.68 — mode réduit (demandé par Gary M0GRY)
+
+- **Mode réduit**, comme dans TxPix : bouton « Mode réduit » dans la barre du haut (style Moderne) ou Fenêtres → Mode réduit. Fenêtre d'environ **683 × 728**, pour tenir à côté de TxPix. La colonne de gauche reste (état, boutons, cascade, stations) ; la partie droite montre l'**image RX ou TX** (bouton RX / TX ; en TX, un clic ouvre une image ; en RX, double-clic : en grand), le **dernier message** et les boutons **Mode complet**, **Carte**, **Réglages**. Barre du haut resserrée. Chaque mode garde sa taille et sa place, et HFImage se rouvre dans le dernier mode utilisé.
+
 ## Version 2.67 (signalé par F4GOP)
 
 - Ouverture du programme : la fenêtre restait visible pendant sa mise en place (taille normale, puis agrandie, puis les zones et les fenêtres détachées qui se replaçaient). Elle reste maintenant transparente pendant cette mise en place (environ 1,5 s) et apparaît d'un coup, déjà en place. La licence ou l'assistant du premier démarrage s'affichent tout de suite, comme avant ; et la fenêtre s'affiche dans tous les cas au bout de 1,5 s.

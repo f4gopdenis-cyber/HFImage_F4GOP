@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.67"
+VERSION = "2.68"
 
 
 def _take_profile(argv):
@@ -677,10 +677,13 @@ class App(tk.Tk):
         self.v_fbold = tk.BooleanVar(value=bool(self.conf.get("font_bold")))       # menu Police / Réglages
         self.conf["font_size"] = theme.size_name(self.conf.get("font_size", "9"))   # 8 … 14 points
         self.v_msize = tk.StringVar(value=self.conf["font_size"])
-        self.geometry(self.conf.get("win_geom") or "1320x880")
-        self.minsize(900, 600)
-        if self.conf.get("win_zoomed"):
-            self.after(50, lambda: self._zoom_main())
+        if self.conf.get("compact"):              # 2.68 : rouvert en mode réduit
+            self.geometry(self.conf.get("win_geom_cmp") or self.CMP_GEOM)
+        else:
+            self.geometry(self.conf.get("win_geom") or "1320x880")
+            self.minsize(900, 600)
+            if self.conf.get("win_zoomed"):
+                self.after(50, lambda: self._zoom_main())
         i18n.set_lang(self.conf.get("lang") or i18n.detect_lang())
         self._orig = {}             # textes français d'origine des widgets (changement de langue)
         self.uiq = queue.Queue()
@@ -766,6 +769,8 @@ class App(tk.Tk):
         self.after(300, self._startup_dialogs)     # licence, puis assistant au premier démarrage
         self.after(400, self._restore_layout)
         self.after(1500, self._restore_layout)     # une 2e fois, une fois tout affiché
+        if self.conf.get("compact"):
+            self.after(300, lambda: self.set_compact(True, start=True))
         self.after(1600, self._layout_autosave)    # 1.97 : disposition gardée sans attendre la fermeture
         self.after(1700, lambda: self.dock.restore(self.conf.get("detached")))   # fenêtres séparées
         self.after(20000, self._auto_clean)        # anciennes images (puis toutes les 6 h)
@@ -837,7 +842,7 @@ class App(tk.Tk):
         self._stations_box(sbox)
 
         # ---------------- à droite : grande image, onglets, journal
-        right = tk.Frame(main, bg=GREEN)
+        right = self._right = tk.Frame(main, bg=GREEN)
         main.add(right, minsize=500, stretch="always")
         rpw = tk.PanedWindow(right, orient="vertical", **pw)
         rpw.pack(fill="both", expand=True)
@@ -885,6 +890,7 @@ class App(tk.Tk):
         tip(self.panel.smeter, "S-mètre du poste (lu par CAT, en réception). Cliquez pour changer de fréquence.")
         self.lb_freq.pack(side="right", padx=12)
 
+        self._cmp_hook()            # 2.68 : images RX / TX recopiées dans le mode réduit
         self._tab_conf()            # fenêtres Réglages et Texte (cachées)
         self._build_text_window()
         self._build_wav_window()
@@ -920,6 +926,12 @@ class App(tk.Tk):
     def show_tab(self, name, focus=True):
         """Montre un onglet : dans la fenêtre principale, ou sa fenêtre séparée (au premier plan
         si focus)."""
+        if self.conf.get("compact") and getattr(self, "cmp", None) is not None:
+            if name in ("rx", "tx"):              # 2.68 : mode réduit : RX / TX dans sa grande image
+                self._cmp_side_set(name.upper())
+                return
+            if focus and not self.dock.detached(name):
+                self.set_compact(False)           # autre onglet : retour au mode complet
         if self.dock.detached(name):
             if focus:
                 self.dock.show(name)
@@ -1099,6 +1111,8 @@ class App(tk.Tk):
         o = lab("online", padx=(0, 12), cursor="hand2")
         o.bind("<Button-1>", lambda e: self.show_map())
         lab("clock", side="right", padx=(0, 16), font=("TkDefaultFont", 11, "bold"))
+        c = lab("compact", side="right", padx=(0, 12), cursor="hand2")      # 2.68 : mode réduit / complet
+        c.bind("<Button-1>", lambda e: self.set_compact(not self.conf.get("compact")))
 
     def _cards(self, P):
         """Style Moderne : colonne de gauche en « cartes » (bordure fine, marges) ; Classique : comme avant."""
@@ -1135,13 +1149,14 @@ class App(tk.Tk):
                  "call": (fam, int(13 * k), "bold"), "who": (fam, int(10 * k)),
                  "freq": (fam, int(18 * k), "bold"), "mode": (fam, int(10 * k)),
                  "state": (fam, int(10 * k), "bold"), "online": (fam, int(10 * k)),
-                 "clock": (fam, int(11 * k), "bold")}
+                 "clock": (fam, int(11 * k), "bold"), "compact": (fam, int(9 * k), "bold")}
         for key, w in self.tb.items():
             w.configure(bg=top, fg=P.get("top_fg", P["fg"]), font=fonts[key])
         if not getattr(self, "_tb_logo", None):
             self.tb["logo"].configure(bg=P["accent"], fg=P["accent_fg"])
         for key in ("who", "mode", "online"):
             self.tb[key].configure(fg=P.get("top_muted", P["muted"]))
+        self.tb["compact"].configure(bg=P["button"], fg=P.get("top_fg", P["fg"]), padx=8, pady=2)
         if not self.topbar.winfo_manager():
             self.topbar.pack(fill="x", before=self._main_pane)
         self._tb_call_key = self._tb_lcd_key = None
@@ -1174,6 +1189,7 @@ class App(tk.Tk):
         n = len({str(d.get("call")).upper() for d in self.online.values()}) if getattr(self, "online", None) else 0
         tb["online"].configure(text=f"🌐 {n} " + tr("en ligne") if self.net is not None else "")
         tb["clock"].configure(text=time.strftime("%H:%M", time.gmtime()) + " UTC")
+        tb["compact"].configure(text=tr("Mode complet") if self.conf.get("compact") else tr("Mode réduit"))
 
     def _topbar_lcd(self, P, fr, band):
         """2.18 (choix de F4GOP) : fréquence dans un afficheur « écran de poste », indicatif dans une
@@ -1358,6 +1374,10 @@ class App(tk.Tk):
                                command=lambda n=n: self.dock.toggle(n))
         fw.add_separator()
         fw.add_command(label="Tout remettre dans la fenêtre principale", command=self.dock.attach_all)
+        fw.add_separator()
+        self.v_compact = tk.BooleanVar(value=bool(self.conf.get("compact")))
+        fw.add_checkbutton(label="Mode réduit (à côté de TxPix)", variable=self.v_compact,
+                           command=lambda: self.set_compact(self.v_compact.get()))
         m.add_cascade(label="Fenêtres", menu=fw)
         h = tk.Menu(m, tearoff=0)
         h.add_checkbutton(label="Mode hybride", variable=self.v_hyb, command=self._toggle_hyb_ui)
@@ -1573,6 +1593,164 @@ class App(tk.Tk):
         lnk.WorkingDirectory = os.path.dirname(cmd[0])
         lnk.Description = f"HFImage F4GOP — {prof}"
         lnk.Save()
+
+    # ------------------------------------------------- 2.68 : mode réduit (comme TxPix, demandé par M0GRY)
+    CMP_GEOM = "683x728"
+    CMP_MIN = (560, 600)
+    cmp = None
+
+    def _cmp_hook(self):
+        """Ce qui s'affiche dans les grandes images RX et TX est recopié dans l'image du mode réduit."""
+        self._cmp_last = {}
+        for side, view in (("RX", self.lb_rx), ("TX", self.lb_cmp)):
+            si, sa = view.set_image, view.set_animation
+
+            def set_image(img, _si=si, _side=side):
+                _si(img)
+                self._cmp_mirror(_side, ("img", img))
+
+            def set_animation(frames, durs, _sa=sa, _side=side):
+                _sa(frames, durs)
+                self._cmp_mirror(_side, ("anim", frames, durs))
+            view.set_image, view.set_animation = set_image, set_animation
+
+    def _cmp_mirror(self, side, what):
+        self._cmp_last[side] = what
+        if self.cmp is not None and getattr(self, "_cmp_side", "RX") == side:
+            self._cmp_paint()
+
+    def _build_compact(self):
+        """Partie droite du mode réduit : RX / TX, image, dernier message, boutons."""
+        P = self.look.palette() or {}
+        bg = P.get("bg", GREEN)
+        f = self.cmp = tk.Frame(self._main_pane, bg=bg)
+        hd = tk.Frame(f, bg=bg)
+        hd.pack(fill="x", padx=6, pady=(6, 2))
+        self._cmp_btn = {}
+        for side in ("RX", "TX"):
+            b = tk.Button(hd, text=side, width=5, relief="flat", font=("TkDefaultFont", 9, "bold"),
+                          command=lambda s=side: self._cmp_side_set(s))
+            b.pack(side="left", padx=(0, 2))
+            self._cmp_btn[side] = b
+        self.cmp_from = tk.Label(hd, text="", bg=bg, fg=P.get("fg", FG_DARK), font=("TkDefaultFont", 9, "bold"))
+        self.cmp_from.pack(side="right")
+        bt = tk.Frame(f, bg=bg)
+        bt.pack(side="bottom", fill="x", padx=6, pady=(2, 6))
+        for k, (txt, cmd) in enumerate((("Mode complet", lambda: self.set_compact(False)),
+                                         ("Carte", self.show_map), ("Réglages", self.show_settings))):
+            b = tk.Button(bt, text=tr(txt), command=cmd, font=("TkDefaultFont", 9, "bold" if k == 0 else "normal"))
+            b.grid(row=0, column=k, sticky="ew", padx=2)
+            bt.grid_columnconfigure(k, weight=1, uniform="c")
+        mf = tk.LabelFrame(f, text=tr("Dernier message"), bg=bg, fg=P.get("fg", FG_DARK))
+        mf.pack(side="bottom", fill="x", padx=6, pady=(2, 2))
+        self.cmp_msg = tk.Label(mf, text=getattr(self, "_cmp_msg", "") or tr("Aucun message"), bg=bg,
+                                fg=P.get("fg", FG_DARK), anchor="w", justify="left", wraplength=360,
+                                cursor="hand2")
+        self.cmp_msg.pack(fill="x", padx=6, pady=(0, 4))
+        self.cmp_msg.bind("<Button-1>", lambda e: (self.set_compact(False), self.show_tab("rx")))
+        self.cmp_pic = ImageView(f, placeholder=tr("En attente d'image…"))
+        self.cmp_pic.pack(fill="both", expand=True, padx=6, pady=2)
+        self.cmp_pic.bind("<ButtonPress-1>", lambda e: setattr(self, "_cmp_p0", (e.x, e.y)), add="+")
+        self.cmp_pic.bind("<ButtonRelease-1>", self._cmp_pic_click, add="+")
+        self.cmp_pic.bind("<Double-Button-1>", lambda e: self._cmp_side == "RX" and self._rx_full(), add="+")
+        self._cmp_side_set(getattr(self, "_cmp_side", "RX"))
+
+    def _rx_full(self):
+        """Double-clic sur l'image RX du mode réduit : ouverte en grand (comme dans l'onglet RX)."""
+        try:
+            self.lb_rx.event_generate("<Double-Button-1>", x=10, y=10)
+        except tk.TclError:
+            pass
+
+    def _cmp_side_set(self, side):
+        self._cmp_side = side if side in ("RX", "TX") else "RX"
+        if self.cmp is None:
+            return
+        P = self.look.palette() or {}
+        for s, b in self._cmp_btn.items():
+            on = s == self._cmp_side
+            b.configure(bg=P.get("accent", "#2f9e2f") if on else P.get("button", "#dddddd"),
+                        fg=P.get("accent_fg", "white") if on else P.get("fg", FG_DARK))
+        self._cmp_paint()
+
+    def _cmp_paint(self):
+        side = getattr(self, "_cmp_side", "RX")
+        what = self._cmp_last.get(side)
+        v = self.cmp_pic
+        v.placeholder = tr("En attente d'image…") if side == "RX" else tr("Cliquez ici pour ouvrir une image")
+        if what is None:
+            v.set_image(None)
+        elif what[0] == "anim":
+            v.set_animation(what[1], what[2])
+        else:
+            v.set_image(what[1])
+        if side == "RX":
+            sh = getattr(self, "_rx_shown", None) or {}
+            self.cmp_from.configure(text=" · ".join(x for x in (sh.get("call"), _mode_disp(sh.get("mode")))
+                                                    if x))
+        else:
+            im = self.src_img
+            self.cmp_from.configure(text=f"{im.width}×{im.height}" if im is not None else "")
+
+    def _cmp_pic_click(self, e):
+        """Mode réduit : clic sur l'image TX -> choisir une image."""
+        p0 = getattr(self, "_cmp_p0", None)
+        self._cmp_p0 = None
+        if p0 is None or abs(e.x - p0[0]) > 4 or abs(e.y - p0[1]) > 4:
+            return
+        if self._cmp_side == "TX" and not self.tx_busy:
+            self.open_image()
+
+    def set_compact(self, on, start=False):
+        """Mode réduit (fenêtre d'environ 683 x 728, pour tenir à côté de TxPix) ou mode complet.
+        Chaque mode garde sa taille et sa place."""
+        on = bool(on)
+        if not start and on == bool(self.conf.get("compact")):
+            return
+        if not start:
+            self._save_layout()                   # taille et zones du mode qu'on quitte
+        try:
+            self.state("normal")
+        except tk.TclError:
+            pass
+        self.conf["compact"] = on
+        try:
+            self.v_compact.set(on)
+        except (AttributeError, tk.TclError):
+            pass
+        main = self._main_pane
+        if on:
+            if self.cmp is None:
+                self._build_compact()
+            main.forget(self._right)
+            main.add(self.cmp, minsize=280, stretch="always")
+            self.minsize(*self.CMP_MIN)
+            self.geometry(self.conf.get("win_geom_cmp") or self.CMP_GEOM)
+            for k in ("app", "who", "mode", "online", "clock"):     # barre du haut resserrée
+                self.tb[k].pack_forget()
+        else:
+            names = [str(x) for x in main.panes()]
+            if self.cmp is not None and str(self.cmp) in names:
+                main.forget(self.cmp)
+            if str(self._right) not in names:
+                main.add(self._right, minsize=500, stretch="always")
+            self.minsize(900, 600)
+            self.geometry(self.conf.get("win_geom") or "1320x880")
+            tb = self.tb
+            if not tb["app"].winfo_manager():
+                tb["app"].pack(side="left", padx=(0, 18), pady=8, after=tb["logo"])
+                tb["who"].pack(side="left", padx=(0, 22), pady=8, after=tb["call"])
+                tb["mode"].pack(side="left", padx=(0, 22), pady=8, after=tb["freq"])
+                tb["online"].pack(side="left", padx=(0, 12), pady=8, after=tb["state"])
+                tb["clock"].pack(side="right", padx=(0, 16), pady=8, before=tb["compact"])
+            if self.conf.get("win_zoomed"):
+                self.after(100, self._zoom_main)
+        try:
+            self._topbar_update()
+        except (tk.TclError, AttributeError):
+            pass
+        self._save_conf_file()
+        self.after(200, self._restore_layout)
 
     def _reveal(self):
         """Fenêtre principale montrée, une fois mise en place (2.67)."""
@@ -8910,6 +9088,12 @@ class App(tk.Tk):
         return im, ""
 
     def _show_message(self, call, text):
+        self._cmp_msg = f"[{time.strftime('%H:%M')}] {call or '?'} : {text}"       # 2.68 : mode réduit
+        if getattr(self, "cmp", None) is not None:
+            try:
+                self.cmp_msg.configure(text=self._cmp_msg)
+            except tk.TclError:
+                pass
         # 2.55 (Keith Woodley) : messages reçus (RX) et envoyés (TX) dans le même cadre « Messages »
         self.msgbox.configure(state="normal")
         self.msgbox.insert("1.0", "RX", "rx", f" [{time.strftime('%H:%M')}] {call or '?'} : {text}\n", ())
@@ -10368,15 +10552,25 @@ class App(tk.Tk):
                     json.dump(self.conf, f, indent=1)
                 return
             zoomed = self.state() == "zoomed"
-            if not zoomed:
+            if self.conf.get("compact"):          # 2.68 : taille et place du mode réduit à part
+                if not zoomed:
+                    self.conf["win_geom_cmp"] = self.geometry()
+            elif not zoomed:
                 self.conf["win_geom"] = self.geometry()
             else:
                 self.conf["win_geom"] = self._zoomed_geom(self.conf.get("win_geom"), self.geometry())
-            self.conf["win_zoomed"] = zoomed
+            if not self.conf.get("compact"):
+                self.conf["win_zoomed"] = zoomed
             lay = {}
             for k, side in self._LAYOUT.items():
                 p = self.panes.get(k)
                 if p is None or len(p.panes()) < 2:
+                    continue
+                if self.conf.get("compact") and k not in ("left", "stlists"):
+                    # mode réduit : zones du mode complet cachées -> leurs tailles enregistrées restent
+                    old = (self.conf.get("layout") or {}).get(k)
+                    if old is not None:
+                        lay[k] = old
                     continue
                 x, y = p.sash_coord(0)
                 pos = x if str(p.cget("orient")) == "horizontal" else y

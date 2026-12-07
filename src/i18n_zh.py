@@ -1332,4 +1332,11 @@ ZH = {
     '+ Favori': '+ 收藏',
     'Retirer des favoris': '从收藏中移除',
     '* = en émission    HYB = mode hybride    + = favori': '* = 正在发射    HYB = 混合模式    + = 收藏',
+    'Mode réduit (à côté de TxPix)': '紧凑模式（与 TxPix 并排）',
+    'Mode complet': '完整模式',
+    'Mode réduit': '紧凑模式',
+    'Carte': '地图',
+    'Dernier message': '最新消息',
+    'Aucun message': '无消息',
+    'Cliquez ici pour ouvrir une image': '点击此处打开图像',
 }
