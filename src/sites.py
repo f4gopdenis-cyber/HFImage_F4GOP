@@ -24,7 +24,21 @@ from i18n import tr
 
 MAX_BYTES = 5_000_000
 POLL_S = 60                      # 2.52 (F4EEH) : chaque station relue toutes les minutes (si le fichier a changé)
-TW, TH = 200, 150                # taille des vignettes
+TW, TH = 200, 150                # taille des vignettes à l'ouverture (avant 2.73 : toujours celle-ci)
+MIN_TW, MAX_TW = 100, 480         # 2.73 (F4EEH) : vignettes à la taille de la fenêtre, entre ces bornes
+
+
+def layout(n, W, H, foot):
+    """2.73 (F4EEH) : (colonnes, largeur, hauteur) des vignettes 4:3 les plus grandes qui font tenir les
+    n stations dans W x H sans défilement ; en dessous de MIN_TW, vignettes minimales et défilement."""
+    best = (max(1, W // (MIN_TW + 16)), MIN_TW)
+    for cols in range(1, max(1, n) + 1):
+        rows = (max(1, n) + cols - 1) // cols
+        tw = min((W - 8) // cols - 16, ((H - 8) // rows - foot - 16) * 4 // 3, MAX_TW)
+        if tw >= MIN_TW and tw > best[1]:
+            best = (cols, tw)
+    cols, tw = best
+    return cols, tw, tw * 3 // 4
 
 
 def _fit(text, font, width):
@@ -119,7 +133,8 @@ class SitesWindow(tk.Toplevel):
         self.cv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         self.cv.pack(fill="both", expand=True)
-        self.cv.bind("<Configure>", lambda e: self.redraw())
+        self._redraw_id = None
+        self.cv.bind("<Configure>", lambda e: self._redraw_soon())
         self.cv.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(-1 if e.delta > 0 else 1, "units"))
         self.cv.bind("<Button-4>", lambda e: self.cv.yview_scroll(-1, "units"))
         self.cv.bind("<Button-5>", lambda e: self.cv.yview_scroll(1, "units"))
@@ -174,7 +189,7 @@ class SitesWindow(tk.Toplevel):
                 im = im.convert("RGB")
                 c["raw"] = im.copy()
                 im.thumbnail((TW, TH), Image.LANCZOS)
-                c.update(img=im, etag=et, lastmod=lm or c["lastmod"])
+                c.update(img=im, thumbs={}, etag=et, lastmod=lm or c["lastmod"])
             c["err"] = ""
         except Exception as e:
             c["err"] = str(e)[:60]
@@ -189,6 +204,36 @@ class SitesWindow(tk.Toplevel):
             self.redraw()
 
     # ------------------------------------------------------------------ affichage
+    def _redraw_soon(self):
+        """2.73 : pendant qu'on tire le bord de la fenêtre, un seul redessin à la fin du mouvement."""
+        if self._redraw_id is not None:
+            try:
+                self.after_cancel(self._redraw_id)
+            except tk.TclError:
+                pass
+        self._redraw_id = self.after(120, self._redraw_now)
+
+    def _redraw_now(self):
+        self._redraw_id = None
+        self.redraw()
+
+    @staticmethod
+    def _thumb(c, tw, th):
+        """Vignette à la taille voulue, refaite depuis l'image d'origine (nette quand on agrandit)."""
+        raw = c.get("raw")
+        if raw is None:
+            return c.get("img")
+        th_ = c.setdefault("thumbs", {})
+        im = th_.get((tw, th))
+        if im is None:
+            from PIL import Image
+            im = raw.copy()
+            im.thumbnail((tw, th), Image.LANCZOS)
+            if len(th_) > 4:
+                th_.clear()
+            th_[(tw, th)] = im
+        return im
+
     def redraw(self):
         if self._closing or not self.winfo_exists():
             return
@@ -205,7 +250,8 @@ class SitesWindow(tk.Toplevel):
                 return 0
         sts.sort(key=key)
         self.lb.configure(text=f"{len(sts)} " + tr("station(s) avec un site — relues toutes les minutes"))
-        W = max(cv.winfo_width(), TW + 20)
+        W = max(cv.winfo_width(), MIN_TW + 20)
+        H = max(cv.winfo_height(), 100)
         # 2.61 (Keith Woodley, grandes polices sous Ubuntu) : lignes placées selon la taille réelle des
         # polices, textes coupés (« … ») à la largeur de la vignette
         import tkinter.font as tkfont
@@ -214,16 +260,17 @@ class SitesWindow(tk.Toplevel):
         fm = tkfont.nametofont("TkDefaultFont")
         lb, ls = fb.metrics("linespace"), fs.metrics("linespace")
         foot = lb + ls + 8
+        cols, TW, TH = layout(len(sts), W, H, foot)     # 2.73 (F4EEH) : à la taille de la fenêtre
         cw, ch = TW + 16, TH + foot + 16
-        cols = max(1, W // cw)
         self.cards = []
         for k, (call, url, online) in enumerate(sts):
             x, y = 8 + (k % cols) * cw, 8 + (k // cols) * ch
             c = self.cache.get(url) or {}
             cv.create_rectangle(x, y, x + TW + 8, y + TH + 8 + foot, fill="#2b3d2b", outline="#5f8f5c")
-            if c.get("img") is not None:
+            img = self._thumb(c, TW, TH) if c.get("img") is not None else None
+            if img is not None:
                 from PIL import ImageTk
-                ph = ImageTk.PhotoImage(c["img"])
+                ph = ImageTk.PhotoImage(img)
                 self._ph.append(ph)
                 cv.create_image(x + 4 + TW // 2, y + 4 + TH // 2, image=ph)
             else:

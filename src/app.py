@@ -68,7 +68,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.72"
+VERSION = "2.73"
 
 
 def _take_profile(argv):
@@ -9082,6 +9082,17 @@ class App(tk.Tk):
             close()
         win.protocol("WM_DELETE_WINDOW", closing)
 
+    def _keep_open_geoms(self):
+        """2.73 (F4EEH) : taille et place des fenêtres Sites / Carte retenues aussi quand on quitte
+        HFImage en les laissant ouvertes (avant : seulement en les fermant)."""
+        for win, key in ((getattr(self, "sites_win", None), "sites_geom"),
+                         (getattr(getattr(self, "map_win", None), "win", None), "map_geom")):
+            try:
+                if win is not None and win.winfo_exists() and win.state() == "normal":
+                    self.conf[key] = win.geometry()
+            except (tk.TclError, AttributeError):
+                pass
+
     def _my_site(self):
         """Adresse de notre image1 (Site web / Digi-Sites), annoncée dans la présence ; "" sinon."""
         if not self.conf.get("web_on") or not self.conf.get("web_url"):
@@ -10596,6 +10607,7 @@ class App(tk.Tk):
         """Taille de la fenêtre et des zones, pour la prochaine ouverture."""
         if getattr(self, "_restored", False):
             return                    # sauvegarde restaurée : on ne réécrit pas ses réglages en partant
+        self._keep_open_geoms()
         try:
             self._pip_keep_save()                     # logos incrustés gardés pour le prochain lancement
             if not getattr(self, "_layout_ready", False):

@@ -742,7 +742,8 @@ s.append(P("<b>Station sites</b>: menu <b>Images → Station sites…</b> (or Ac
            "received</b> (its image1), the time of that picture and the distance. Online HFImage stations that upload "
            "their pictures appear by themselves; “<b>Add a station…</b>” for an EasyPal station (address of its image1, "
            "the one given to Digi-Sites). Read every minute, only if the picture changed; a click enlarges it, "
-           "right-click: the station's page."))
+           "right-click: the station's page. Thumbnails follow the window size: all stations stay visible when you "
+           "shrink it (scrolling only if they would get too small); the window's size and place are remembered."))
 
 # ------------------------------------------------------------------ 10
 s.append(P("10. Noise, QSB and QRM", "h1"))

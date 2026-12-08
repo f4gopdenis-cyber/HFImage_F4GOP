@@ -809,7 +809,9 @@ s.append(P("Menu <b>Images → Sites des stations…</b> (ou Action, ou clic dro
            "(son image1), l'heure de cette image et la distance. Les stations HFImage en ligne qui mettent leurs images "
            "sur leur site y apparaissent toutes seules ; « <b>Ajouter une station…</b> » pour une station EasyPal (adresse "
            "de son image1, celle donnée à Digi-Sites). Relu toutes les minutes, seulement si l'image a changé ; un clic "
-           "l'agrandit, clic droit : page de la station."))
+           "l'agrandit, clic droit : page de la station. Les vignettes suivent la taille de la fenêtre : toutes les "
+           "stations restent visibles quand on la rétrécit (défilement seulement si elles deviendraient trop petites) ; "
+           "taille et place de la fenêtre retenues."))
 s += B(["<b>Dossier sur le serveur</b> : le dossier FTP, pas une adresse web. <b>Vide = racine du site</b>, comme EasyPal.",
         "<b>Lien public</b> : l'adresse web de ce dossier.",
         "Exemple qsl.net : serveur <b>ftp.qsl.net</b>, identifiant = votre indicatif (Réglages → Mode hybride), "

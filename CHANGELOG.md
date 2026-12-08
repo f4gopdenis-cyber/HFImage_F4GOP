@@ -1,5 +1,10 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.73 — Sites des stations à la taille de la fenêtre (F4EEH)
+
+- **Sites des stations** : les vignettes s'agrandissent ou rétrécissent avec la fenêtre (proportions gardées), de sorte que **toutes les stations restent visibles** sans défilement ; le défilement ne revient que si elles devenaient trop petites (moins de 100 × 75). Chaque vignette est refaite depuis l'image d'origine : nette même en grand. Redessin unique à la fin du redimensionnement.
+- Taille et place des fenêtres **Sites des stations** et **Carte des stations** retenues aussi quand on quitte HFImage en les laissant ouvertes (avant : seulement en les fermant) — pratique pour les laisser sur un autre écran.
+
 ## Version 2.72 — décodeur EasyPal encore un peu plus sensible
 
 - Bruit mesuré porteuse par porteuse (2.64) : les porteuses plus propres que la moyenne sont maintenant aussi un peu favorisées (et plus seulement les plus bruitées pénalisées). Enregistrements réels envoyés par F4GOP : F6CEE en QSB, image complète **2,5 s plus tôt** (216,7 s au lieu de 219,2 s ; 227,6 s avec l'ancien décodeur), EasyPal n'a plus qu'environ 1 s d'avance ; F4DDK du 4/12 : trames perdues 5 → 2 ; F4DDK du 25/11 et du 7/12 : identiques. Bruit blanc (4 tirages × 3 modulations) : identique.
