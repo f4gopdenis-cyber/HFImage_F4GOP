@@ -2136,6 +2136,15 @@ T = [
     ('Mettre en ligne (site web, sans émettre)', 'Upload (web site, without transmitting)', 'Hochladen (Webseite, ohne Senden)', 'Subir (sitio web, sin transmitir)', 'Carica online (sito web, senza trasmettere)'),
     ('Site web : image TX envoyée sur le serveur FTP (sans émission).', 'Website: TX image sent to the FTP server (no transmission).', 'Webseite: TX-Bild an den FTP-Server gesendet (ohne Senden).', 'Sitio web: imagen TX enviada al servidor FTP (sin transmisión).', 'Sito web: immagine TX inviata al server FTP (senza trasmissione).'),
     ('image TX mise en ligne ({0})', 'TX image uploaded ({0})', 'TX-Bild hochgeladen ({0})', 'imagen TX subida ({0})', 'immagine TX caricata ({0})'),
+    ("Partager le poste avec d'autres logiciels (TxPix, WSJT-X, logger…)", 'Share the rig with other programs (TxPix, WSJT-X, logger…)', 'Funkgerät mit anderen Programmen teilen (TxPix, WSJT-X, Logbuch…)', 'Compartir el equipo con otros programas (TxPix, WSJT-X, logger…)', "Condividi l'apparato con altri programmi (TxPix, WSJT-X, logger…)"),
+    ('Utiliser le poste de TxPix', "Use TxPix's rig", 'Funkgerät von TxPix nutzen', 'Usar el equipo de TxPix', "Usa l'apparato di TxPix"),
+    ('TxPix garde le port COM ; HFImage passe par lui (dans TxPix : poste → « Partager le poste », port 4532).', 'TxPix keeps the COM port; HFImage goes through it (in TxPix: rig → “Share the rig”, port 4532).', 'TxPix behält den COM-Port; HFImage geht über TxPix (in TxPix: Funkgerät → „Funkgerät teilen“, Port 4532).', 'TxPix conserva el puerto COM; HFImage pasa por él (en TxPix: equipo → «Compartir el equipo», puerto 4532).', "TxPix tiene la porta COM; HFImage passa da TxPix (in TxPix: apparato → «Condividi l'apparato», porta 4532)."),
+    ('Poste partagé avec TxPix', 'Rig shared with TxPix', 'Funkgerät mit TxPix geteilt', 'Equipo compartido con TxPix', 'Apparato condiviso con TxPix'),
+    ('Le poste émet déjà (TxPix ?) : HFImage attend la fin pour émettre.', 'The rig is already transmitting (TxPix?): HFImage waits until it ends.', 'Das Funkgerät sendet bereits (TxPix?): HFImage wartet auf das Ende.', 'El equipo ya está transmitiendo (¿TxPix?): HFImage espera a que termine.', "L'apparato trasmette già (TxPix?): HFImage attende la fine."),
+    ('Le poste émet toujours depuis 3 min : émission annulée.', 'The rig has been transmitting for 3 min: transmission cancelled.', 'Das Funkgerät sendet seit 3 Min.: Aussendung abgebrochen.', 'El equipo lleva 3 min transmitiendo: transmisión cancelada.', "L'apparato trasmette da 3 min: trasmissione annullata."),
+    ('Émission annulée.', 'Transmission cancelled.', 'Aussendung abgebrochen.', 'Transmisión cancelada.', 'Trasmissione annullata.'),
+    ('Test CAT', 'CAT test', 'CAT-Test', 'Prueba CAT', 'Test CAT'),
+    ('OmniRig ne répond pas', 'OmniRig does not answer', 'OmniRig antwortet nicht', 'OmniRig no responde', 'OmniRig non risponde'),
 ]
 
 _lang = "fr"

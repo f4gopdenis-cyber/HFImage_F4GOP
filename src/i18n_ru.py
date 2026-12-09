@@ -1354,4 +1354,13 @@ RU = {
     'Mettre en ligne (site web, sans émettre)': 'Выложить (веб-сайт, без передачи)',
     'Site web : image TX envoyée sur le serveur FTP (sans émission).': 'Сайт: изображение TX отправлено на FTP-сервер (без передачи).',
     'image TX mise en ligne ({0})': 'изображение TX выложено ({0})',
+    "Partager le poste avec d'autres logiciels (TxPix, WSJT-X, logger…)": 'Общий доступ к трансиверу для других программ (TxPix, WSJT-X, журнал…)',
+    'Utiliser le poste de TxPix': 'Использовать трансивер TxPix',
+    'TxPix garde le port COM ; HFImage passe par lui (dans TxPix : poste → « Partager le poste », port 4532).': 'TxPix держит COM-порт; HFImage работает через него (в TxPix: трансивер → «Общий доступ», порт 4532).',
+    'Poste partagé avec TxPix': 'Трансивер общий с TxPix',
+    'Le poste émet déjà (TxPix ?) : HFImage attend la fin pour émettre.': 'Трансивер уже передаёт (TxPix?): HFImage ждёт окончания.',
+    'Le poste émet toujours depuis 3 min : émission annulée.': 'Трансивер передаёт уже 3 мин: передача отменена.',
+    'Émission annulée.': 'Передача отменена.',
+    'Test CAT': 'Проверка CAT',
+    'OmniRig ne répond pas': 'OmniRig не отвечает',
 }

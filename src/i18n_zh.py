@@ -1346,4 +1346,13 @@ ZH = {
     'Mettre en ligne (site web, sans émettre)': '上传（网站，不发射）',
     'Site web : image TX envoyée sur le serveur FTP (sans émission).': '网站：TX 图像已发送到 FTP 服务器（未发射）。',
     'image TX mise en ligne ({0})': 'TX 图像已上传 ({0})',
+    "Partager le poste avec d'autres logiciels (TxPix, WSJT-X, logger…)": '与其他软件共享电台（TxPix、WSJT-X、日志…）',
+    'Utiliser le poste de TxPix': '使用 TxPix 的电台',
+    'TxPix garde le port COM ; HFImage passe par lui (dans TxPix : poste → « Partager le poste », port 4532).': 'TxPix 占用 COM 口；HFImage 通过它控制电台（TxPix 中：电台 → “共享电台”，端口 4532）。',
+    'Poste partagé avec TxPix': '与 TxPix 共享电台',
+    'Le poste émet déjà (TxPix ?) : HFImage attend la fin pour émettre.': '电台正在发射（TxPix？）：HFImage 等待其结束。',
+    'Le poste émet toujours depuis 3 min : émission annulée.': '电台已连续发射 3 分钟：发射取消。',
+    'Émission annulée.': '发射已取消。',
+    'Test CAT': 'CAT 测试',
+    'OmniRig ne répond pas': 'OmniRig 无响应',
 }

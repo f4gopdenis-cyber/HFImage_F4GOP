@@ -295,7 +295,10 @@ s += B(["<b>Poste</b> : tapez une partie du nom dans « Rechercher » (ex. 7300,
         "dans WSJT-X ou le logger, choisissez le poste <b>« Hamlib NET rigctl »</b>, serveur <b>127.0.0.1:4532</b>. "
         "Tous lisent et changent la fréquence et passent en émission en même temps. <b>Lancez HFImage en premier.</b> "
         "Pour les postes de la liste Hamlib et les Kenwood (choisir le modèle exact) ; pas pour les commandes CAT "
-        "personnalisées ni le TCI (qui accepte déjà plusieurs logiciels).",
+        "personnalisées ni le TCI (qui accepte déjà plusieurs logiciels). <b>Avec TxPix</b> : celui des deux qui est "
+        "lancé en premier garde le port COM et partage le poste ; l'autre passe par lui tout seul (journal : « Poste "
+        "partagé avec TxPix »), PTT DTR / RTS sur ce port remplacé par le PTT CAT, et attend la fin si l'autre émet "
+        "déjà. Bouton <b>« Utiliser le poste de TxPix »</b> pour le régler d'un clic.",
         "<b>Afficher le S-mètre du poste</b> (coché par défaut) : à droite de l'indicatif, le S-mètre du poste "
         "(S1 à S9+60), lu par CAT avec la fréquence, en réception seulement (figé et grisé pendant l'émission). "
         "La fréquence, le mode et la bande restent en haut de la fenêtre. Si le poste ne donne pas son S-mètre "

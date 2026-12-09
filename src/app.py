@@ -45,6 +45,7 @@ import clocktz
 import radio
 import radiodlg
 import contextlib
+import socket
 import tempfile
 import datetime
 import stationmap
@@ -69,7 +70,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.74"
+VERSION = "2.75"
 
 
 def _take_profile(argv):
@@ -4716,7 +4717,12 @@ class App(tk.Tk):
                 self._rig_close()
             if radio.rig_entry(cfg["rig"])["kind"] == "none":
                 return None
-            r = radio.make_rig(cfg)
+            try:
+                r = radio.make_rig(cfg)
+            except Exception:
+                r = self._shared_rig(cfg)              # 2.75 : port COM pris par TxPix qui partage le poste ?
+                if r is None:
+                    raise
             r._sig = radio.cat_signature(cfg)
             self._sm_reset()
             self.rig = r
@@ -4727,6 +4733,61 @@ class App(tk.Tk):
                 self.ui(self.log, tr("Poste partagé : dans WSJT-X ou le logger, poste « Hamlib NET rigctl », "
                                      "serveur") + f" 127.0.0.1:{radio.share_port(cfg)}")
             return r
+
+    TX_SHARE = ("127.0.0.1", 4532)               # 2.75 : rigctld de TxPix (« Partager le poste »)
+
+    def _share_up(self):
+        try:
+            socket.create_connection(self.TX_SHARE, timeout=0.4).close()
+            return True
+        except OSError:
+            return False
+
+    def _shared_rig(self, cfg):
+        """2.75 (comme TxPix 0.43.1) : le port COM est déjà ouvert par TxPix ; s'il partage le poste
+        (port 4532), HFImage passe par lui au lieu de s'arrêter sur « port occupé »."""
+        if radio.effective(cfg)["kind"] in ("netrigctl", "flrig", "tci", "omnirig", "none"):
+            return None
+        if not self._share_up():
+            return None
+        try:
+            r = radio.RigctlRig(cfg, *self.TX_SHARE, label="TxPix (poste partagé)")
+            r.freq()
+        except Exception:
+            return None
+        r.shared_tx = True
+        self.ui(self.log, "%s (127.0.0.1:%d)" % (tr("Poste partagé avec TxPix"), self.TX_SHARE[1]))
+        return r
+
+    @staticmethod
+    def _ptt_shared(cfg, rig):
+        """2.75 : poste partagé par TxPix : son port COM est fermé à HFImage -> PTT DTR / RTS par CAT."""
+        if getattr(rig, "shared_tx", False) and cfg.get("ptt") in ("DTR", "RTS") and \
+                (not cfg.get("ptt_port") or cfg.get("ptt_port") == cfg.get("port")):
+            return dict(cfg, ptt="CAT")
+        return cfg
+
+    def _wait_rig_free(self, rig):
+        """2.75 : poste partagé (rigctld) : si un autre logiciel (TxPix…) émet déjà, on attend la fin
+        (3 min au plus) au lieu d'émettre par-dessus."""
+        if not isinstance(rig, radio.RigctlRig):
+            return True
+        said, t0 = False, time.time()
+        while time.time() - t0 < 180:
+            try:
+                busy = rig._ptt_state()
+            except Exception:
+                return True
+            if not busy:
+                return True
+            if not said:
+                said = True
+                self.ui(self.log, tr("Le poste émet déjà (TxPix ?) : HFImage attend la fin pour émettre."))
+            if self.stop_tx.is_set():
+                return False
+            time.sleep(1)
+        self.ui(self.log, tr("Le poste émet toujours depuis 3 min : émission annulée."))
+        return False
 
     def _rig_open_now(self):
         """Comme _rig_open, sans bloquer la fenêtre : si la liaison vient d'échouer, ou si le fil de
@@ -8166,6 +8227,16 @@ class App(tk.Tk):
                 # PTT sans CAT : la liaison si elle est ouverte, sans attendre un poste qui ne répond pas
                 r = self.rig
                 rig = r if r is not None and r._sig == radio.cat_signature(cfg) else None
+                if rig is None and cfg["ptt"] in ("DTR", "RTS") and \
+                        (not cfg.get("ptt_port") or cfg.get("ptt_port") == cfg.get("port")) and self._share_up():
+                    try:
+                        rig = self._rig_open()       # 2.75 : port COM tenu par TxPix -> passage par lui
+                    except Exception:
+                        rig = None
+            if not self._wait_rig_free(rig):         # 2.75 : TxPix émet déjà sur le poste partagé
+                self.ui(self.log, tr("Émission annulée."))
+                return
+            cfg = self._ptt_shared(cfg, rig)
             data_back = self._data_auto_on(rig, job)
             if cfg["ptt"] != "VOX":
                 ptt = radio.Ptt(cfg, rig)
@@ -8359,7 +8430,7 @@ class App(tk.Tk):
             return
         try:
             rig = self._rig_open() if radio.rig_entry(cfg["rig"])["kind"] != "none" else None
-            p = radio.Ptt(cfg, rig)
+            p = radio.Ptt(self._ptt_shared(cfg, rig), rig)
             p.tx()
             self.after(1000, p.close)
             self.log(f"PTT {cfg['ptt']} : émission 1 s.")

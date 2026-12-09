@@ -114,7 +114,7 @@ class RadioDialog(tk.Toplevel):
         shf = ttk.Frame(c)
         shf.grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.v_share = tk.BooleanVar(value=bool(cfg.get("share")))
-        self.cb_share = ttk.Checkbutton(shf, text="Partager le poste avec d'autres logiciels (WSJT-X, logger…)",
+        self.cb_share = ttk.Checkbutton(shf, text="Partager le poste avec d'autres logiciels (TxPix, WSJT-X, logger…)",
                                         variable=self.v_share, command=self._update)
         self.cb_share.pack(anchor="w")
         spf = ttk.Frame(shf)
@@ -124,6 +124,13 @@ class RadioDialog(tk.Toplevel):
         self.e_shport.pack(side="left")
         self.lb_share = ttk.Label(shf, text="", foreground="#555", wraplength=330, justify="left")
         self.lb_share.pack(anchor="w", padx=(20, 0))
+        # 2.75 (comme TxPix 0.43.1) : se brancher d'un clic sur le poste partagé par TxPix (127.0.0.1:4532)
+        txf = ttk.Frame(c)
+        txf.grid(row=5, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        ttk.Button(txf, text="Utiliser le poste de TxPix", command=self._use_txpix).pack(anchor="w")
+        ttk.Label(txf, text="TxPix garde le port COM ; HFImage passe par lui (dans TxPix : poste → "
+                            "« Partager le poste », port 4532).", foreground="#555", wraplength=330,
+                  justify="left").pack(anchor="w")
         sp = ttk.LabelFrame(c, text="Paramètres du port série", padding=6)
         sp.grid(row=2, column=0, columnspan=2, sticky="we", pady=(4, 0))
         self.serial_frame = sp
@@ -288,6 +295,16 @@ class RadioDialog(tk.Toplevel):
             self._labels[lab] = k
             vals.append(lab)
         self.cb_rig["values"] = vals
+
+    def _use_txpix(self):
+        """2.75 : Hamlib NET rigctl 127.0.0.1:4532 (rigctld de TxPix), PTT par CAT."""
+        self.v_filter.set("")
+        self._fill_rigs()
+        self.v_rig.set(tr(radio.rig_label("netrigctl")))
+        self.v["host"].set("127.0.0.1:4532")
+        self.v["ptt"].set("CAT")
+        self.v_share.set(False)
+        self._update()
 
     def _rig_key(self):
         lab = self.v_rig.get()
@@ -477,13 +494,15 @@ class RadioDialog(tk.Toplevel):
                         r.close()
                 if not getattr(r, "reads_freq", True):
                     txt = tr("Port ouvert : commandes de départ et de sortie envoyées.") + f" ({r.port})"
-                    self.app.ui(self.app.log, "Test CAT : " + txt)
+                    self.app.ui(self.app.log, tr("Test CAT") + " : " + txt)
                     self.app.ui(self._show, self.bt_cat, True, txt)
                     return
                 txt = f"{r.model} : {audio.format_freq(f) + ' kHz' if f else '?'} {m or ''}"
                 if not f and getattr(r, "last_reply", ""):
                     txt += " — " + tr("réponse à la lecture de fréquence :") + f" {r.last_reply}"
-                self.app.ui(self.app.log, "Test CAT : " + txt)
+                if getattr(r, "zz", False):            # 2.75 (TxPix 0.46.20)
+                    txt += " (Thetis / PowerSDR : PTT ZZTX)"
+                self.app.ui(self.app.log, tr("Test CAT") + " : " + txt)
                 self.app.ui(self._show, self.bt_cat, bool(f), txt)
             except Exception as e:
                 self.app.ui(self.app.log_exc, "Test CAT", e)
