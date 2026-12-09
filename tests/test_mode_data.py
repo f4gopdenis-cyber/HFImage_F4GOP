@@ -81,7 +81,7 @@ class Bande(unittest.TestCase):
 
     def test_omnirig_lsb(self):
         r = radio.OmniRigRig.__new__(radio.OmniRigRig)
-        r.lock, r._th = threading.Lock(), threading.current_thread()     # 2.75 : fil OmniRig = ce fil
+        r.lock, r._tid = threading.Lock(), threading.get_ident()
         state = {"mode": 0x4000000}                    # LSB
         r.rig = type("R", (), {"Mode": property(lambda s: state["mode"],
                                                 lambda s, v: state.__setitem__("mode", v))})()

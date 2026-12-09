@@ -16,7 +16,6 @@ import os
 import socket
 import subprocess
 import sys
-import queue
 import threading
 import time
 import zipfile
@@ -106,9 +105,7 @@ DEFAULTS = {"rig": "none", "port": "", "baud": 115200, "data_bits": "default", "
             # 1.65 : partage du poste avec d'autres logiciels (WSJT-X, logger…) par Hamlib NET rigctl
             "share": False, "share_port": 4532,
             # 1.78 : S-mètre du poste dans le panneau (lu par CAT avec la fréquence, en réception)
-            "smeter": True,
-            # TxPix 0.44.12 : correction du S-mètre affiché (dB), si le poste et TxPix ne disent pas pareil
-            "sm_corr": 0}
+            "smeter": True}
 CUSTOM_KEYS = ("cmd_init1", "cmd_init2", "cmd_ptt_on", "cmd_ptt_off", "cmd_exit1", "cmd_exit2")
 
 
@@ -237,19 +234,9 @@ def civ_addr(cfg):
     return v if v is not None and 0 < v < 0xE0 else None
 
 
-# TxPix 0.44.12 : table d'étalonnage de Hamlib (rigs/kenwood/ts990s.c), aussi pour le TS-890S (même échelle 0-70)
-KENWOOD_70_CAL = ((0, -54), (4, -48), (11, -36), (19, -24), (27, -12), (35, 0), (70, 60))
-
-
 def kenwood_db(raw, model):
     """Valeur brute du S-mètre Kenwood (SM) -> dB par rapport à S9."""
-    if model in ("TS-890S", "TS-990S"):
-        raw = max(0, min(70, raw))
-        for (r0, d0), (r1, d1) in zip(KENWOOD_70_CAL, KENWOOD_70_CAL[1:]):
-            if raw <= r1:
-                return round(d0 + (d1 - d0) * (raw - r0) / (r1 - r0))
-        return 60
-    full = 30
+    full = 70 if model in ("TS-890S", "TS-990S") else 30
     s9 = full / 2
     raw = max(0, min(full, raw))
     return round(-54 + 54 * raw / s9) if raw <= s9 else round(60 * (raw - s9) / (full - s9))
@@ -575,15 +562,6 @@ class KenwoodRig(RigBase):
             self.close()
             raise RuntimeError(f"pas de réponse du poste sur {self.port} à {self.baud} bauds "
                                f"(vitesse ? menu « COM port » du poste)")
-        # 0.46.20 : Thetis / PowerSDR (Hermes, ANAN, Flex 1500/3000/5000…) se présentent comme un
-        # TS-2000 mais n'émettent pas sur « TX1; » : on les reconnaît à leurs commandes « ZZ »
-        # et le PTT passe par ZZTX1; / ZZTX0; (rapport de N9LV)
-        self.zz = False
-        if self.model not in KENWOOD_NATIVE - {"TS-2000"}:     # vrais Kenwood récents : rien à essayer
-            try:
-                self.zz = self.query("ZZFA;", 0.4).startswith("ZZFA")
-            except Exception:
-                self.zz = False
 
     def query(self, cmd, timeout=0.6):
         with self.lock:
@@ -623,10 +601,7 @@ class KenwoodRig(RigBase):
             r = self.query(c, 0.4)
             if r.startswith("SM") and r.endswith(";") and r[-5:-1].isdigit():
                 self._sm_cmd = c
-                db = kenwood_db(int(r[-5:-1]), self.model)
-                self.sm_info = "Kenwood direct %s, commande %s, valeur brute %s -> %+d dB" % (
-                    self.model or "?", c.rstrip(";"), r[-5:-1], db)       # TxPix 0.44.12
-                return db
+                return kenwood_db(int(r[-5:-1]), self.model)
             self.last_reply = (r or "(rien)")[:40]
         return None
 
@@ -665,11 +640,7 @@ class KenwoodRig(RigBase):
             time.sleep(0.15)
 
     def ptt(self, on, rear=True):
-        if getattr(self, "zz", False):                  # 0.46.20 : Thetis / PowerSDR
-            self.write("ZZTX1;" if on else "ZZTX0;")
-        elif on and self.model == "TS-2000":            # 0.47.10 : vrai TS-2000 : « TX; » sans paramètre
-            self.write("TX;")
-        elif on:
+        if on:
             self.write("TX1;" if rear else "TX0;")
         else:
             self.write("RX;")
@@ -882,32 +853,15 @@ class RigctlRig(RigBase):
     has_smeter = True
 
     def smeter(self):
-        """« l STRENGTH » : dB par rapport à S9, calibré par Hamlib pour chaque poste.
-        TxPix 0.44.13 : TS-890S / TS-990S (poste réglé dans TxPix) : « l RAWSTR » (valeur brute du SM,
-        0-70) convertie avec la table du poste ; le STRENGTH de Hamlib comptait ~15 dB de trop (F4GOP)."""
-        mod = rig_entry(str((getattr(self, "cfg", None) or {}).get("rig", ""))).get("model")
-        if mod in ("TS-890S", "TS-990S") and getattr(self, "_raw_ok", True):
-            try:
-                r = self.cmd("l RAWSTR")
-                raw = int(round(float(r[0].replace(",", "."))))
-                if 0 <= raw <= 70:
-                    db = kenwood_db(raw, mod)
-                    self.sm_info = "%s (Hamlib), valeur brute %04d -> %+d dB (table %s)" % (
-                        self.model or "Hamlib", raw, db, mod)
-                    return db
-                self._raw_ok = False
-            except (RuntimeError, ValueError, IndexError):
-                self._raw_ok = False
+        """« l STRENGTH » : dB par rapport à S9, calibré par Hamlib pour chaque poste."""
         try:
             r = self.cmd("l STRENGTH")
         except RuntimeError:
             return None
         try:
-            db = int(round(float(r[0].replace(",", "."))))
+            return int(round(float(r[0].replace(",", "."))))
         except (ValueError, IndexError):
             return None
-        self.sm_info = "%s (Hamlib), STRENGTH %+d dB" % (getattr(self, "label", "") or self.model or "Hamlib", db)
-        return db
 
     def set_freq(self, hz):
         if not self._ok(f"F {int(hz)}"):
@@ -1065,10 +1019,6 @@ class HamlibRig(RigctlRig):
         if str(cfg.get("stop_bits")) in ("1", "2"):
             conf.append(f"stop_bits={cfg['stop_bits']}")
         hs = {"none": "None", "xonxoff": "XONXOFF", "hardware": "Hardware"}.get(cfg.get("handshake"))
-        if not hs and rig_entry(cfg["rig"])["kind"] == "kenwood":
-            # TxPix 0.48.14 (F4GOP, TS-890S en DB9) : Kenwood partagé -> même port série qu'en direct,
-            # sans contrôle de flux (Hamlib prendrait RTS/CTS par défaut et attendrait un CTS absent)
-            hs = "None"
         if hs:
             conf.append(f"serial_handshake={hs}")
         pl = ptt_line_on(cfg, port)
@@ -1249,65 +1199,31 @@ class OmniRigRig(RigBase):
              0x10000000: "DIG-L", 0x20000000: "AM", 0x40000000: "FM"}
 
     def __init__(self, cfg, rig_no):
-        # TxPix 0.44.6 : OmniRig est un objet COM « à appartement » : il ne doit être appelé que par
-        # le fil qui l'a créé (sinon : « interface marshalled for a different thread », et DATA auto
-        # ne passe pas le poste en DATA). Tout passe donc par UN fil dédié, qui crée l'objet.
-        self._q = queue.Queue()
-        self.port = f"OmniRig {rig_no}"
-        self.model = f"OmniRig {rig_no}"
-        ready = queue.Queue()
-        self._th = threading.Thread(target=self._com_loop, args=(rig_no, ready), daemon=True,
-                                    name="OmniRig")
-        self._th.start()
-        err = ready.get(timeout=20)
-        if err is not None:
-            raise RuntimeError(f"OmniRig n'est pas installé ou ne démarre pas : {err}")
-        self.lock = threading.Lock()
-
-    def _com_loop(self, rig_no, ready):
         try:
-            import comtypes
             import comtypes.client
             comtypes.CoInitialize()
             self.omni = comtypes.client.CreateObject("OmniRig.OmniRigX", dynamic=True)
-            self.rig = self.omni.Rig1 if rig_no == 1 else self.omni.Rig2
-            try:
-                self.model = f"OmniRig {rig_no} ({self.rig.RigType})"
-            except Exception:
-                pass
         except Exception as e:
-            ready.put(e)
-            return
-        ready.put(None)
-        while True:
-            item = self._q.get()
-            if item is None:
-                break
-            fn, box = item
-            try:
-                box.put((True, fn()))
-            except Exception as e:
-                box.put((False, e))
+            raise RuntimeError(f"OmniRig n'est pas installé ou ne démarre pas : {e}")
+        self.rig = self.omni.Rig1 if rig_no == 1 else self.omni.Rig2
+        self.port = f"OmniRig {rig_no}"
+        self.lock = threading.Lock()
+        try:
+            self.model = f"OmniRig {rig_no} ({self.rig.RigType})"
+        except Exception:
+            self.model = f"OmniRig {rig_no}"
+        self._tid = threading.get_ident()
 
     def _call(self, fn):
-        """Exécute fn dans le fil d'OmniRig et rend son résultat (ou relance son erreur)."""
-        if threading.current_thread() is self._th:
+        # OmniRig est un objet COM : chaque fil doit initialiser COM
+        if threading.get_ident() != self._tid:
+            import comtypes
+            try:
+                comtypes.CoInitialize()
+            except OSError:
+                pass
+        with self.lock:
             return fn()
-        box = queue.Queue()
-        self._q.put((fn, box))
-        try:
-            ok, res = box.get(timeout=10)
-        except queue.Empty:
-            raise RuntimeError("OmniRig ne répond pas")
-        if not ok:
-            raise res
-        return res
-
-    def close(self):
-        try:
-            self._q.put(None)
-        except Exception:
-            pass
 
     def freq(self):
         f = self._call(lambda: int(self.rig.Freq))
@@ -1469,16 +1385,6 @@ def hamlib_dir():
 
 
 LINUX_HAMLIB_HINT = "sudo apt install libhamlib-utils"      # Debian, Ubuntu, Mint, Raspberry Pi OS
-
-
-def rigctld_log():
-    """Journal de rigctld (pour le rapport), ou None."""
-    exe = find_rigctld()
-    for d in ([os.path.dirname(exe)] if exe else []) + [os.path.expanduser("~")]:
-        p = os.path.join(d, "rigctld_hfimage.log")
-        if os.path.isfile(p):
-            return p
-    return None
 
 
 def find_rigctld():

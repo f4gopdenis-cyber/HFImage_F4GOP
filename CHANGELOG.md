@@ -1,10 +1,8 @@
 # Historique des versions — HFImage F4GOP
 
-## Version 2.75 — partage du poste avec TxPix (F4GOP)
+## Version 2.76 — retour au pilotage du poste de la 2.74 (F4GOP)
 
-- **Partage avec TxPix** : si le port COM du poste est déjà pris par TxPix et que TxPix partage le poste (port 4532), HFImage passe par lui tout seul au lieu de s'arrêter sur « port occupé » (journal : « Poste partagé avec TxPix »). PTT par DTR / RTS sur ce même port : remplacé par le PTT CAT (le port est fermé à HFImage). Si TxPix émet déjà, HFImage attend la fin (3 min au plus) au lieu d'émettre par-dessus. Celui des deux qui est lancé en premier garde le port et partage ; l'autre passe par lui.
-- Réglages → Poste : bouton **« Utiliser le poste de TxPix »** (Hamlib NET rigctl 127.0.0.1:4532, PTT CAT), le pendant de celui de TxPix.
-- Repris de TxPix : **Kenwood partagé sur le port DB9** (Hamlib ouvre le port sans contrôle de flux matériel ; il attendait un CTS absent et le poste ne répondait plus) ; S-mètre des TS-890S / TS-990S par Hamlib avec la table du poste (~15 dB de trop avant) ; PTT CAT de Thetis / PowerSDR (ZZTX) et du vrai TS-2000 (« TX; ») ; OmniRig appelé depuis un seul fil (plus d'erreur « marshalled for a different thread », DATA auto qui passe).
+- Les changements de la 2.75 sur le poste (partage automatique avec TxPix, bouton « Utiliser le poste de TxPix », module poste repris de TxPix) sont retirés : le poste se pilote exactement comme en 2.74, qui fonctionnait mieux chez F4GOP. Le reste (image TX mise en ligne sans émettre, Sites des stations à la taille de la fenêtre) est conservé.
 
 ## Version 2.74 — image TX mise en ligne sans émettre (VK6NJP, pour les SWL)
 

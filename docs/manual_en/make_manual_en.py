@@ -285,10 +285,7 @@ s += B(["<b>Radio</b>: type part of the name in “Search” (e.g. 7300, FT-991,
         "WSJT-X or the logger, choose the radio <b>“Hamlib NET rigctl”</b>, server <b>127.0.0.1:4532</b>. They all read "
         "and change the frequency and transmit at the same time. <b>Start HFImage first.</b> For the radios of the "
         "Hamlib list and Kenwood radios (choose the exact model); not for custom CAT commands or TCI (which already "
-        "accepts several programs). <b>With TxPix</b>: whichever of the two starts first keeps the COM port and "
-        "shares the radio; the other goes through it by itself (log: “Rig shared with TxPix”), DTR / RTS PTT on that "
-        "port replaced by CAT PTT, and waits for the end if the other is already transmitting. Button "
-        "<b>“Use TxPix's rig”</b> sets it in one click.",
+        "accepts several programs).",
         "<b>Show the radio's S-meter</b> (ticked by default): to the right of the callsign, the radio's S-meter "
         "(S1 to S9+60), read by CAT together with the frequency, on receive only (frozen and greyed while "
         "transmitting). Frequency, mode and band stay at the top of the window. If the radio does not give its "
