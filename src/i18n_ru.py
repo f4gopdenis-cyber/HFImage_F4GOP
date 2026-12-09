@@ -1350,4 +1350,8 @@ RU = {
     'Windows refuse de remplacer le programme dans son dossier ({0}). HFImage peut le faire avec les droits administrateur : Windows va demander votre accord. Continuer ?': 'Windows не разрешает заменить программу в её папке ({0}). HFImage может сделать это с правами администратора: Windows запросит ваше согласие. Продолжить?',
     'Mise à jour installée (droits administrateur), redémarrage.': 'Обновление установлено (права администратора), перезапуск.',
     'Coller une image (Ctrl+V)': 'Вставить изображение (Ctrl+V)',
+    'Mettre en ligne': 'Выложить',
+    'Mettre en ligne (site web, sans émettre)': 'Выложить (веб-сайт, без передачи)',
+    'Site web : image TX envoyée sur le serveur FTP (sans émission).': 'Сайт: изображение TX отправлено на FTP-сервер (без передачи).',
+    'image TX mise en ligne ({0})': 'изображение TX выложено ({0})',
 }

@@ -178,6 +178,9 @@ class WebSync:
 
     def _do(self, what, cfg, kind, path, caption):
         n = max(1, min(60, int(cfg.get("count") or 20)))
+        info = kind == "info"                         # 2.74 (VK6NJP) : image TX mise en ligne sans émission
+        if info:
+            kind = "rx"                               # -> image1, comme une image reçue (Digi-Sites)
         data = None
         if what == "img":
             data, _size = label_image(path, caption)
@@ -220,7 +223,8 @@ class WebSync:
             except Exception:
                 ftp.close()
         if what == "img":
-            self.log(f"Site web : {'image reçue' if kind == 'rx' else 'image émise'} mise en ligne ({caption})")
+            self.log(f"Site web : {'image TX' if info else 'image reçue' if kind == 'rx' else 'image émise'} "
+                     f"mise en ligne ({caption})")
         elif what == "sync":
             self.log(f"Site web : page et images remises en ligne ({done['rx']} reçue(s), {done['tx']} émise(s)).")
         else:

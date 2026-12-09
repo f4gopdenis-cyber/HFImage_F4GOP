@@ -736,7 +736,9 @@ s.append(P("Menu <b>Images → Website / Digi-Sites…</b>: as in EasyPal, each 
            "https://www.qsl.net/yourcall/hfimage.html. By default the pictures go to the FTP server of the hybrid mode; "
            "with <b>“Other FTP server for the website”</b> they go to a separate server (a club wall, for example), like "
            "EasyPal's “FTP Upload”, while hybrid stays on its own server. <b>“Test the server”</b> uploads a small file "
-           "and reads it back through the public link."))
+           "and reads it back through the public link. The <b>Upload</b> button of the TX tab (or right-click on the "
+           "TX picture) puts the prepared TX picture (bubbles, logos included) online as image1 <b>without "
+           "transmitting it</b>, with callsign and time: handy for an SWL or an information picture, as in EasyPal."))
 s.append(P("<b>Station sites</b>: menu <b>Images → Station sites…</b> (or Action, or right-click on the station list): "
            "like Digi-Sites, which is no longer maintained, one thumbnail per station with the <b>last picture it "
            "received</b> (its image1), the time of that picture and the distance. Online HFImage stations that upload "

@@ -45,6 +45,7 @@ import clocktz
 import radio
 import radiodlg
 import contextlib
+import tempfile
 import datetime
 import stationmap
 import theme
@@ -68,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.73"
+VERSION = "2.74"
 
 
 def _take_profile(argv):
@@ -2434,7 +2435,9 @@ class App(tk.Tk):
         r1 = ttk.Frame(tb)
         r1.pack(fill="x")
         ttk.Button(r1, text="Ouvrir une image…", command=self.open_image).pack(side="left", padx=(0, 4))
-        ttk.Button(r1, text="Envoyer un fichier…", command=self.send_file).pack(side="left", padx=(0, 10))
+        ttk.Button(r1, text="Envoyer un fichier…", command=self.send_file).pack(side="left", padx=(0, 4))
+        # 2.74 (VK6NJP) : image TX sur le site web sans l'émettre (SWL, images d'information)
+        ttk.Button(r1, text="Mettre en ligne", command=self.web_upload_tx).pack(side="left", padx=(0, 10))
         widgets = [
             ("Mode", ttk.Combobox(r1, textvariable=self.v_mode, values=TX_MODES, width=8, state="readonly")),
             ("Durée max (s)", ttk.Spinbox(r1, textvariable=self.v_sec, from_=15, to=3600, increment=30, width=6)),
@@ -5788,6 +5791,36 @@ class App(tk.Tk):
             messagebox.showerror(APP, tr("Enregistrement impossible :") + f"\n{e}")
             return
         self.log(tr("Image enregistrée :") + f" {p}")
+
+    def web_upload_tx(self):
+        """2.74 (VK6NJP, pour les SWL) : met l'image TX telle qu'elle est préparée (bulles, logos compris)
+        sur le site web en image1 (Digi-Sites, Sites des stations), sans émettre — comme EasyPal."""
+        im = self._tx_source() if self.src_img is not None else None
+        if im is None:
+            messagebox.showinfo(APP, tr("Ouvrez d'abord une image."))
+            return False
+        cfg = self._web_cfg()
+        if not cfg["host"]:
+            messagebox.showinfo(APP, tr("Serveur FTP non réglé : Réglages → Mode hybride, ou Images → "
+                                        "Site web / Digi-Sites."))
+            return False
+        d = os.path.join(tempfile.gettempdir(), "HFImage_F4GOP_web")
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, time.strftime("tx_%Y%m%d_%H%M%S.png"))
+        try:
+            im.convert("RGB").save(p, "PNG")
+        except Exception as e:
+            messagebox.showerror(APP, tr("Enregistrement impossible :") + f"\n{e}")
+            return False
+        for old in sorted(os.listdir(d))[:-5]:            # garder seulement les dernières
+            try:
+                os.remove(os.path.join(d, old))
+            except OSError:
+                pass
+        cap = "  ".join([self.mycall() or "?", time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())])
+        self.web.add(cfg, "info", p, cap)
+        self.log(tr("Site web : image TX envoyée sur le serveur FTP (sans émission)."))
+        return True
 
     def _rotate_tx(self, deg):
         """Tourne l'image à émettre d'un quart de tour (deg = 90 : à gauche, -90 : à droite)."""

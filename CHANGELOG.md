@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.74 — image TX mise en ligne sans émettre (VK6NJP, pour les SWL)
+
+- Onglet TX : bouton **Mettre en ligne** (et clic droit sur l'image TX → « Mettre en ligne (site web, sans émettre) »). L'image TX telle qu'elle est préparée (bulles, logos, image du correspondant compris) part sur le serveur FTP du site en **image1** (les précédentes glissent en image2, image3…), **sans émission ni PTT**, avec l'indicatif et l'heure UTC. Elle apparaît donc dans Digi-Sites et dans « Sites des stations » chez les autres OM, comme avec l'écran TX d'EasyPal. Pratique pour les SWL et les images d'information. Serveur non réglé : message indiquant où le régler.
+
 ## Version 2.73 — Sites des stations à la taille de la fenêtre (F4EEH)
 
 - **Sites des stations** : les vignettes s'agrandissent ou rétrécissent avec la fenêtre (proportions gardées), de sorte que **toutes les stations restent visibles** sans défilement ; le défilement ne revient que si elles devenaient trop petites (moins de 100 × 75). Chaque vignette est refaite depuis l'image d'origine : nette même en grand. Redessin unique à la fin du redimensionnement.

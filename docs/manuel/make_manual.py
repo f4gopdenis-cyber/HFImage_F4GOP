@@ -802,7 +802,10 @@ s.append(P("Menu <b>Images → Site web / Digi-Sites…</b> : comme EasyPal, cha
            "<b>image1</b> (affichée en vert dans la fenêtre). Par défaut, les images partent sur le serveur FTP du mode "
            "hybride ; avec <b>« Autre serveur FTP pour le site »</b>, elles partent sur un serveur à part (le mur d'un "
            "club, par exemple), comme le « FTP Upload » d'EasyPal, pendant que l'hybride reste sur le sien. Bouton "
-           "<b>« Tester le serveur »</b> : dépôt d'un petit fichier et relecture par le lien public."))
+           "<b>« Tester le serveur »</b> : dépôt d'un petit fichier et relecture par le lien public. Bouton "
+           "<b>Mettre en ligne</b> de l'onglet TX (ou clic droit sur l'image TX) : l'image TX préparée (bulles, logos "
+           "compris) part en image1 <b>sans être émise</b>, avec indicatif et heure — pratique pour un SWL ou une image "
+           "d'information, comme dans EasyPal."))
 s.append(P("Sites des stations", "h2"))
 s.append(P("Menu <b>Images → Sites des stations…</b> (ou Action, ou clic droit sur la liste des stations) : comme "
            "Digi-Sites, qui n'est plus entretenu, une vignette par station avec la <b>dernière image qu'elle a reçue</b> "

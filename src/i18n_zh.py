@@ -1342,4 +1342,8 @@ ZH = {
     'Windows refuse de remplacer le programme dans son dossier ({0}). HFImage peut le faire avec les droits administrateur : Windows va demander votre accord. Continuer ?': 'Windows 拒绝替换其文件夹中的程序（{0}）。HFImage 可以使用管理员权限完成：Windows 会请求您的同意。继续吗？',
     'Mise à jour installée (droits administrateur), redémarrage.': '更新已安装（管理员权限），正在重启。',
     'Coller une image (Ctrl+V)': '粘贴图像（Ctrl+V）',
+    'Mettre en ligne': '上传',
+    'Mettre en ligne (site web, sans émettre)': '上传（网站，不发射）',
+    'Site web : image TX envoyée sur le serveur FTP (sans émission).': '网站：TX 图像已发送到 FTP 服务器（未发射）。',
+    'image TX mise en ligne ({0})': 'TX 图像已上传 ({0})',
 }

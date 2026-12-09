@@ -2132,6 +2132,10 @@ T = [
     ('Windows refuse de remplacer le programme dans son dossier ({0}). HFImage peut le faire avec les droits administrateur : Windows va demander votre accord. Continuer ?', 'Windows refuses to replace the program in its folder ({0}). HFImage can do it with administrator rights: Windows will ask for your permission. Continue?', 'Windows verweigert das Ersetzen des Programms in seinem Ordner ({0}). HFImage kann es mit Administratorrechten tun: Windows fragt nach Ihrer Zustimmung. Fortfahren?', 'Windows no permite reemplazar el programa en su carpeta ({0}). HFImage puede hacerlo con derechos de administrador: Windows pedirá su permiso. ¿Continuar?', 'Windows rifiuta di sostituire il programma nella sua cartella ({0}). HFImage può farlo con i diritti di amministratore: Windows chiederà il vostro consenso. Continuare?'),
     ('Mise à jour installée (droits administrateur), redémarrage.', 'Update installed (administrator rights), restarting.', 'Aktualisierung installiert (Administratorrechte), Neustart.', 'Actualización instalada (derechos de administrador), reiniciando.', 'Aggiornamento installato (diritti di amministratore), riavvio.'),
     ('Coller une image (Ctrl+V)', 'Paste a picture (Ctrl+V)', 'Bild einfügen (Strg+V)', 'Pegar una imagen (Ctrl+V)', "Incolla un'immagine (Ctrl+V)"),
+    ('Mettre en ligne', 'Upload', 'Hochladen', 'Subir', 'Carica online'),
+    ('Mettre en ligne (site web, sans émettre)', 'Upload (web site, without transmitting)', 'Hochladen (Webseite, ohne Senden)', 'Subir (sitio web, sin transmitir)', 'Carica online (sito web, senza trasmettere)'),
+    ('Site web : image TX envoyée sur le serveur FTP (sans émission).', 'Website: TX image sent to the FTP server (no transmission).', 'Webseite: TX-Bild an den FTP-Server gesendet (ohne Senden).', 'Sitio web: imagen TX enviada al servidor FTP (sin transmisión).', 'Sito web: immagine TX inviata al server FTP (senza trasmissione).'),
+    ('image TX mise en ligne ({0})', 'TX image uploaded ({0})', 'TX-Bild hochgeladen ({0})', 'imagen TX subida ({0})', 'immagine TX caricata ({0})'),
 ]
 
 _lang = "fr"
