@@ -1382,4 +1382,6 @@ ZH = {
     'Bibliothèque de la webcam installée.': '摄像头库已安装。',
     'OpenCV : {0} %': 'OpenCV: {0} %',
     'Photo avec la webcam': '用摄像头拍照',
+    'Niveau RX (entrée de la carte son) : {0}. Bon niveau (vert) : entre -45 et -20 dBFS avec le seul bruit de la bande. Bleu : trop faible ; orange : un peu fort ; rouge : la carte son sature (baissez le niveau audio USB / ACC du poste). Coupez aussi le NR, le notch et le noise blanker du poste.': 'RX 电平（声卡输入）：{0}。良好电平（绿色）：仅有频段噪声时在 -45 到 -20 dBFS 之间。蓝色：太弱；橙色：稍强；红色：声卡削波（请降低电台 USB / ACC 音频电平）。同时请关闭电台的 NR、陷波和噪声消除器。',
+    'Niveau RX : bleu trop faible, vert bon (-45 à -20 dBFS), orange un peu fort, rouge saturation. Cliquez pour le conseil de réglage.': 'RX 电平：蓝色过低，绿色良好（-45 至 -20 dBFS），橙色略强，红色饱和。点击查看调整建议。',
 }

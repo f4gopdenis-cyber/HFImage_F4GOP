@@ -375,7 +375,9 @@ s.append(P("4. Receiving pictures", "h1"))
 s.append(P("Listening starts by itself when the audio input is set (<b>Receive</b> button to stop / resume). "
            "Nothing to choose: <b>all modes are decoded at the same time</b> — DATAC1X, DATAC1, DATAC3, DATAC4 "
            "<b>and</b> EasyPal (HamDRM), whatever mode is selected for transmission."))
-s += B(["<b>Status panel</b> (top left): callsign of the station received, radio frequency and mode, RX level, "
+s += B(["<b>Status panel</b> (top left): callsign of the station received, radio frequency and mode, RX level "
+        "(<b>blue</b> too low, <b>green</b> good from -45 to -20 dBFS with band noise only, <b>orange</b> a bit strong, "
+        "<b>red</b> saturation; a click on the bar explains the setting), "
         "SNR, mode, bandwidth, data rate, segments received, Signal / Sync / Frame / Image / BSR lights. Right of the "
         "table, a <b>thumbnail of the last picture received</b>, with the callsign, first name and distance of the "
         "station; a click shows it in the RX tab.",

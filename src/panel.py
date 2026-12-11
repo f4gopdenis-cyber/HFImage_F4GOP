@@ -113,6 +113,21 @@ class StatusPanel(tk.Frame):
         c.create_oval(x1 - 2 * r, y0, x1, y1, fill=color, outline="", tags=tag)
         c.create_rectangle(x0 + r, y0, x1 - r, y1, fill=color, outline="", tags=tag)
 
+    # 2.81 (comme TxPix 0.48.22) : niveau RX en 4 couleurs
+    LVL_GOOD = (-45.0, -20.0)          # bruit de bande seul entre -45 et -20 dBFS : bon
+    LVL_CLIP = -10.0                   # au-dessus : la carte son sature presque
+    LVL_COLORS = {False: {"low": "#2f7de1", "ok": "#1f9e5a", "warn": "#d08a00", "clip": "#e0563b"},   # classique
+                  True: {"low": "#3b8ef0", "ok": "#2fbf71", "warn": "#e8a317", "clip": "#ff6b4a"}}   # moderne
+
+    @classmethod
+    def lvl_zone(cls, db):
+        """-> "low" (trop faible, bleu), "ok" (vert), "warn" (un peu fort, orange), "clip" (saturation, rouge)."""
+        if db >= cls.LVL_CLIP:
+            return "clip"
+        if db < cls.LVL_GOOD[0]:
+            return "low"
+        return "ok" if db <= cls.LVL_GOOD[1] else "warn"
+
     def set_bar(self, name, value, lo, hi, text):
         c, val, unit = self.bars[name]
         self.__dict__.setdefault("_bar_last", {})[name] = (value, lo, hi, text)
@@ -122,14 +137,22 @@ class StatusPanel(tk.Frame):
             self._track(c)
         if value is not None:
             f = max(0.0, min(1.0, (value - lo) / (hi - lo)))
-            col = LED_RED if name == "RX" and value > -3 else ("#2f9e2f" if f > 0.25 else LED_AMBER)
+            col = "#2f9e2f" if f > 0.25 else LED_AMBER
             if P:                                   # jauge arrondie, couleur d'accent
-                col = P["bad"] if name == "RX" and value > -3 else (P["accent"] if f > 0.25 else "#ffb84d")
+                col = P["accent"] if f > 0.25 else "#ffb84d"
+            if name == "RX":                        # 2.81 : bleu / vert / orange / rouge, comme TxPix
+                col = self.LVL_COLORS[bool(P)][self.lvl_zone(value)]
+                f = max(f, 0.08)                    # trop faible : petit bout de barre bleue toujours visible
+            if P:
                 if f > 0.01:
                     self._pill(c, 1, 1, 1 + max(10, f * 108), 10, col, "b")
             else:
                 c.create_rectangle(1, 1, 1 + f * 108, 12, fill=col, outline="", tags="b")
         val.configure(text=text)
+        if name == "RX":                            # 2.81 : valeur colorée hors de la zone verte
+            zone = self.lvl_zone(value) if value is not None else "ok"
+            ref = self.bars["SNR"][1].cget("fg")     # couleur normale du texte (suit le thème)
+            val.configure(fg=ref if zone == "ok" else self.LVL_COLORS[bool(P)][zone])
 
     def set_led(self, name, color):
         c, oval = self.leds[name]

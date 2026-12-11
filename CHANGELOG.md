@@ -1,5 +1,11 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.81 — niveau RX en couleurs, comme TxPix (F4GOP)
+
+- Barre **RX** du panneau : **bleu** sous -45 dBFS (trop faible), **vert** de -45 à -20 dBFS (bon), **orange** de -20 à -10 dBFS (un peu fort), **rouge** à partir de -10 dBFS (saturation) — mêmes couleurs et mêmes seuils que TxPix, en style classique et moderne. La valeur en dBFS prend la même couleur hors de la zone verte ; un petit bout de barre bleue reste visible quand le niveau est très faible.
+- **Clic sur la barre RX** : le journal explique le réglage (valeur du moment, bonne zone, couper NR / notch / noise blanker du poste). Bulle d'aide sur la barre.
+- Voyant **Signal** rouge dès -10 dBFS (avant : -3), d'accord avec la barre.
+
 ## Version 2.80 — bouton webcam en vraie tuile (F4GOP)
 
 - Boutons arrondis : le petit bouton appareil photo est maintenant une **vraie petite tuile arrondie**, de la couleur et de la hauteur de « Fréquence ▾ », éclairée au survol (avant : icône seule, sans fond). Écart de 5 px avec « Fréquence ▾ », comme entre les tuiles ; icône un peu plus grande (20 px). Il ne change plus la largeur des colonnes de la grille.

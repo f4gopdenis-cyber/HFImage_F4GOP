@@ -371,7 +371,9 @@ s.append(P("L'écoute démarre toute seule si l'entrée audio est réglée (bout
            "reprendre). Rien à choisir : <b>tous les modes</b> sont décodés en même temps — DATAC1X, DATAC1, DATAC3, "
            "DATAC4 <b>et</b> EasyPal (HamDRM), quel que soit le mode choisi pour l'émission."))
 s += B(["<b>Panneau d'état</b> (en haut à gauche) : indicatif de la station reçue, fréquence et mode du poste, "
-        "niveau RX, SNR, mode, débit, segments reçus, voyants Signal / Sync / Trame / Image / BSR. À droite du "
+        "niveau RX (<b>bleu</b> trop faible, <b>vert</b> bon de -45 à -20 dBFS avec le seul bruit de la bande, "
+        "<b>orange</b> un peu fort, <b>rouge</b> saturation ; un clic sur la barre explique le réglage), SNR, mode, "
+        "débit, segments reçus, voyants Signal / Sync / Trame / Image / BSR. À droite du "
         "tableau, la <b>vignette de la dernière image reçue</b>, avec l'indicatif, le prénom et la distance de la "
         "station ; un clic l'affiche dans l'onglet RX.",
         "Quand une image commence à arriver alors que l'<b>onglet TX</b> est affiché, HFImage passe sur l'<b>onglet RX</b> "

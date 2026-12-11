@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.80"
+VERSION = "2.81"
 
 
 def _take_profile(argv):
@@ -830,6 +830,11 @@ class App(tk.Tk):
         self.panel = StatusPanel(ctl)
         self.panel.on_thumb = lambda: self.show_tab("rx")
         self.panel.pack(fill="x")
+        for w in self.panel.bars["RX"][:2]:              # 2.81 : clic sur la barre RX -> conseil de réglage
+            w.configure(cursor="hand2")
+            w.bind("<Button-1>", lambda e: self._lvl_click(), add="+")
+            tip(w, "Niveau RX : bleu trop faible, vert bon (-45 à -20 dBFS), orange un peu fort, rouge saturation. "
+                   "Cliquez pour le conseil de réglage.")
         self._button_grid(ctl)
         lpw = tk.PanedWindow(left, orient="vertical", **pw)
         lpw.pack(fill="both", expand=True, pady=(4, 0))
@@ -5130,6 +5135,15 @@ class App(tk.Tk):
             P.set_led("BSR", LED_AMBER if eng.drm_incomplete() else LED_OFF)
         return True
 
+    def _lvl_click(self):
+        """2.81 (comme TxPix) : comment régler le niveau de réception, avec la valeur du moment."""
+        db = self.rx_dbfs if self.rx_stream is not None else None
+        now = f"{db:.0f} dBFS" if db is not None else "—"
+        self.log(tr("Niveau RX (entrée de la carte son) : {0}. Bon niveau (vert) : entre -45 et -20 dBFS avec le "
+                    "seul bruit de la bande. Bleu : trop faible ; orange : un peu fort ; rouge : la carte son sature "
+                    "(baissez le niveau audio USB / ACC du poste). Coupez aussi le NR, le notch et le noise blanker "
+                    "du poste.").format(now))
+
     def _update_panel(self):
         P = self.panel
         now = time.time()
@@ -5139,7 +5153,7 @@ class App(tk.Tk):
         if db is None or db < -60:
             P.set_led("Signal", LED_OFF)
         else:
-            P.set_led("Signal", LED_RED if db > -3 else LED_GREEN)
+            P.set_led("Signal", LED_RED if db >= StatusPanel.LVL_CLIP else LED_GREEN)   # 2.81 : -10 dBFS
         eng = self.rx_engine
         if eng is None:
             return
