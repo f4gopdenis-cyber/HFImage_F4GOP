@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.82 — Rx Ok vidé à chaque émission (F4GOP)
+
+- Mode hybride (annonce DATAC ou EasyPal) : quand la **même image** était émise à nouveau (même fichier, donc même numéro), Rx Ok réaffichait les confirmations de la fois précédente au lieu de repartir de zéro (surtout après avoir reçu l'image d'un autre entre-temps). Rx Ok se vide maintenant à chaque appui sur Émettre, en mode normal comme en hybride ; la carte des stations suit. « Répéter l'annonce » et les compléments FIX ne la vident pas (même émission : les nouvelles confirmations s'ajoutent).
+
 ## Version 2.81 — niveau RX en couleurs, comme TxPix (F4GOP)
 
 - Barre **RX** du panneau : **bleu** sous -45 dBFS (trop faible), **vert** de -45 à -20 dBFS (bon), **orange** de -20 à -10 dBFS (un peu fort), **rouge** à partir de -10 dBFS (saturation) — mêmes couleurs et mêmes seuils que TxPix, en style classique et moderne. La valeur en dBFS prend la même couleur hors de la zone verte ; un petit bout de barre bleue reste visible quand le niveau est très faible.

@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.81"
+VERSION = "2.82"
 
 
 def _take_profile(argv):
@@ -8249,7 +8249,8 @@ class App(tk.Tk):
                 # même identifiant que chez les stations qui la téléchargent : Rx Ok
                 iid = zlib.crc32(tx.data + b"hamdrm") & 0xFFFF
                 self.my_ids.add(iid)
-                self.ui(self._rxok_show, iid)
+                # 2.82 : même image émise à nouveau (même numéro) : Rx Ok repart quand même de zéro
+                self.ui(self._rxok_reset, iid)
                 self.ui(setattr, self, "last_tx_id", iid)
             name, blob = tx.drm_announce
             stem, ext = os.path.splitext(name)
@@ -8272,7 +8273,7 @@ class App(tk.Tk):
                 url = self._pre_or_upload(tx, cfg, drm=False)
                 tx.announce = engine.HybridTransmission(tx.data, tx.fmt, tx.call, url, flash=want_flash)
                 self.my_ids.add(tx.announce.image_id)
-                self.ui(self._rxok_show, tx.announce.image_id)
+                self.ui(self._rxok_reset, tx.announce.image_id)   # 2.82 : même image : liste vidée quand même
                 self.ui(setattr, self, "last_tx_id", tx.announce.image_id)
             elif tx.announce.flash != want_flash:      # « Répéter l'annonce » après avoir changé d'avis
                 tx.announce = engine.HybridTransmission(tx.data, tx.fmt, tx.call, tx.announce.url, flash=want_flash)
