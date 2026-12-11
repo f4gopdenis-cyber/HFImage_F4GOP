@@ -618,7 +618,9 @@ s += B(["<b>Incl. text</b>: a message attached to the picture, shown in “Messa
         "protected by the same fountain code (BSR / FIX and ACK included); with hybrid mode, the file goes via the "
         "Internet and only the link goes over the air. Received files are stored under their original name in the "
         "<b>fichiers</b> subfolder.",
-        "<b>Tune</b> (10 s): carrier to adjust the amplifier / tuner. <b>ID</b>: callsign in Morse.",
+        "<b>Tune</b> (10 s): carrier to adjust the amplifier / tuner. <b>ID</b>: callsign in Morse, written in the waterfall (like "
+        "EasyPal's “Waterfall ID”, ~3.5 s over 400-2600 Hz) or both, chosen next to the “ID at end of "
+        "transmission” box (TX tab), which adds it at the end of every transmission.",
         "<b>WAVE</b> / waterfall text: begin.wav / end.wav files, <b>text or picture</b> drawn in the correspondent's "
         "waterfall (Action → Waterfall text…); “Save” makes it a begin.wav played before each transmission, as in "
         "EasyPal. <b>Direction</b> (1.92): in LSB the text is mirrored so that it reads correctly on RF waterfalls "

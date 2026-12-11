@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.77 — ID écrit dans la cascade (VK6NJP)
+
+- Onglet TX, à côté de la case **« ID en fin d'émission »** (ex « ID morse en fin d'émission ») : choix **Morse / Cascade / Cascade + morse**, comme le « Waterfall ID » d'EasyPal et l'ID de TxPix. En *Cascade*, l'indicatif est écrit en lettres dans la cascade du correspondant (400-2600 Hz, ~3,5 s, même moteur que « Texte waterfall », retourné si le poste est en LSB). Le choix vaut pour le bouton **ID** (et Émission → ID) et pour l'ID ajouté à la fin de chaque émission. Par défaut : morse, comme avant.
+
 ## Version 2.76 — retour au pilotage du poste de la 2.74 (F4GOP)
 
 - Les changements de la 2.75 sur le poste (partage automatique avec TxPix, bouton « Utiliser le poste de TxPix », module poste repris de TxPix) sont retirés : le poste se pilote exactement comme en 2.74, qui fonctionnait mieux chez F4GOP. Le reste (image TX mise en ligne sans émettre, Sites des stations à la taille de la fenêtre) est conservé.

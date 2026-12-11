@@ -2136,6 +2136,13 @@ T = [
     ('Mettre en ligne (site web, sans émettre)', 'Upload (web site, without transmitting)', 'Hochladen (Webseite, ohne Senden)', 'Subir (sitio web, sin transmitir)', 'Carica online (sito web, senza trasmettere)'),
     ('Site web : image TX envoyée sur le serveur FTP (sans émission).', 'Website: TX image sent to the FTP server (no transmission).', 'Webseite: TX-Bild an den FTP-Server gesendet (ohne Senden).', 'Sitio web: imagen TX enviada al servidor FTP (sin transmisión).', 'Sito web: immagine TX inviata al server FTP (senza trasmissione).'),
     ('image TX mise en ligne ({0})', 'TX image uploaded ({0})', 'TX-Bild hochgeladen ({0})', 'imagen TX subida ({0})', 'immagine TX caricata ({0})'),
+    ('ID (indicatif)', 'ID (callsign)', 'Kennung (Rufzeichen)', 'ID (indicativo)', 'ID (nominativo)'),
+    ("ID en fin d'émission", 'ID at end of transmission', 'Kennung am Sendeende', 'ID al final de la transmisión', 'ID a fine trasmissione'),
+    ('Morse', 'CW', 'CW', 'CW', 'CW'),
+    ('Cascade', 'Waterfall', 'Wasserfall', 'Cascada', 'Cascata'),
+    ('Cascade + morse', 'Waterfall + CW', 'Wasserfall + CW', 'Cascada + CW', 'Cascata + CW'),
+    ('identification cascade', 'waterfall identification', 'Wasserfall-Kennung', 'identificación en cascada', 'identificazione in cascata'),
+    ('identification cascade + morse', 'waterfall + CW identification', 'Wasserfall- + CW-Kennung', 'identificación en cascada + CW', 'identificazione in cascata + CW'),
 ]
 
 _lang = "fr"

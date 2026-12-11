@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.76"
+VERSION = "2.77"
 
 
 def _take_profile(argv):
@@ -1395,7 +1395,7 @@ class App(tk.Tk):
         a.add_command(label="Écoute marche / arrêt", command=self.toggle_listen)
         a.add_separator()
         a.add_command(label="Accord (10 s)", command=self.send_tune)
-        a.add_command(label="ID morse", command=self.send_cwid)
+        a.add_command(label="ID (indicatif)", command=self.send_cwid)
         a.add_command(label="Envoi texte…", command=self.show_text)
         a.add_command(label="Messages reçus…", command=self.show_messages)
         a.add_command(label="Texte waterfall…", command=self.show_wft)
@@ -2483,7 +2483,23 @@ class App(tk.Tk):
                         command=_flash_toggle).pack(side="left", padx=(6, 12))
         ttk.Checkbutton(r2, text="Texte inclus", variable=self.v_txtinc,
                         command=lambda: (self._btn_on("txtinc", self.v_txtinc.get()), self.prepare())).pack(side="left")
-        ttk.Checkbutton(r2, text="ID morse en fin d'émission", variable=self.v_cwid).pack(side="left", padx=12)
+        ttk.Checkbutton(r2, text="ID en fin d'émission", variable=self.v_cwid).pack(side="left", padx=(12, 4))
+        # 2.77 (VK6NJP, comme EasyPal / TxPix) : ID en morse, écrit dans la cascade, ou les deux
+        # (bouton ID et ID de fin d'émission)
+        self._id_vals = ("cw", "wf", "both")
+        self._id_labs = ("Morse", "Cascade", "Cascade + morse")
+        _im = self.conf.get("id_mode", "cw")
+        self.v_idmode = tk.StringVar(value=tr(self._id_labs[self._id_vals.index(_im) if _im in self._id_vals else 0]))
+
+        def _idmode(e=None):
+            labs = [tr(x) for x in self._id_labs]
+            v = self.v_idmode.get()
+            self.conf["id_mode"] = self._id_vals[labs.index(v)] if v in labs else "cw"
+            self._save_conf_file()
+        self.cb_idmode = ttk.Combobox(r2, textvariable=self.v_idmode, values=[tr(x) for x in self._id_labs],
+                                      width=15, state="readonly")
+        self.cb_idmode.pack(side="left", padx=(0, 12))
+        self.cb_idmode.bind("<<ComboboxSelected>>", _idmode)
         self.v_tcon = tk.BooleanVar(value=bool(self.conf.get("tc_on")))
 
         def _tc_toggle():
@@ -7578,7 +7594,9 @@ class App(tk.Tk):
             return False
         job.setdefault("volume", int(self.v_wavvol.get()))
         job.update(ptt=ptt, level=self.v_lvl.get() / 100.0, dev=self.v_out.get(),
-                   cwid=bool(self.v_cwid.get()), call=self.mycall() or "NOCALL")
+                   cwid=bool(self.v_cwid.get()), call=self.mycall() or "NOCALL",
+                   id_mode=self.conf.get("id_mode", "cw"), id_font=self.conf.get("wft_font", "Arial"),
+                   id_mirror=self._wft_mirror() if self.conf.get("id_mode", "cw") != "cw" else False)
         was_listening = self.rx_stream is not None
         if was_listening:
             self.toggle_listen(quiet=True)     # semi-duplex : on coupe la réception pendant l'émission
@@ -8018,6 +8036,22 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    @staticmethod
+    def _id_audio(job):
+        """2.77 (VK6NJP) : ID selon le réglage : indicatif en morse, écrit dans la cascade (comme le
+        « Waterfall ID » d'EasyPal, 400-2600 Hz, ~3,5 s), ou cascade puis morse."""
+        call, mode = job.get("call") or "NOCALL", job.get("id_mode", "cw")
+        parts = []
+        if mode in ("wf", "both"):
+            try:
+                bm = wavtext.render(call, job.get("id_font", "Arial"))
+                parts.append(wavtext.synth(bm, job.get("volume", 5), mirror=bool(job.get("id_mirror"))))
+            except Exception:
+                parts = []                              # fonte introuvable… : on garde au moins le morse
+        if mode in ("cw", "both") or not parts:
+            parts.append(engine.cw_audio("DE " + call))
+        return np.concatenate(parts).astype(np.int16)
+
     def _job_audio(self, job):
         """-> (fabrique de morceaux 8 kHz, durée s, mode, description)."""
         kind = job["kind"]
@@ -8025,8 +8059,10 @@ class App(tk.Tk):
             a = engine.tune_audio(10.0)
             return (lambda: iter([a])), len(a) / 8000, "", "accord (porteuse 1500 Hz)"
         if kind == "cw":
-            a = engine.cw_audio("DE " + job["call"])
-            return (lambda: iter([a])), len(a) / 8000, "", "identification morse"
+            a = self._id_audio(job)
+            return (lambda: iter([a])), len(a) / 8000, "", {"wf": "identification cascade",
+                                                             "both": "identification cascade + morse"}.get(
+                job.get("id_mode"), "identification morse")
         if kind == "wav":
             a = wavtext.normalize(engine.read_wav_8k(job["path"]), job["volume"])
             return (lambda: iter([a])), len(a) / 8000, "", f"fichier {os.path.basename(job['path'])}"
@@ -8109,7 +8145,7 @@ class App(tk.Tk):
                 what = f"FIX {mode}, {extra} symboles"
             else:
                 what = f"{mode}, {len(tx.data)} octets" + (" + aperçu" if tx.preview else "")
-        cw = engine.cw_audio("DE " + job["call"]) if job.get("cwid") else None
+        cw = self._id_audio(job) if job.get("cwid") else None
         if cw is not None:
             dur += len(cw) / 8000
         # comme EasyPal : begin.wav avant l'émission, end.wav après (sauf FIX / compléments)

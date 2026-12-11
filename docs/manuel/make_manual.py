@@ -613,7 +613,9 @@ s += B(["<b>Texte inclus</b> : un message joint à l'image, affiché dans « Mes
         "hybride, il part en petit message séparé, juste après l'image.",
         "<b>Envoi Texte</b> : message seul (toutes langues, chinois compris) ; la zone se vide après l'envoi. Clic droit dans "
         "toute case de texte : Couper, Copier, Coller, Tout sélectionner (pour coller, par exemple, une ligne copiée du journal).",
-        "<b>Accord</b> (10 s) : porteuse pour régler l'ampli / la boîte d'accord. <b>ID</b> : indicatif en morse.",
+        "<b>Accord</b> (10 s) : porteuse pour régler l'ampli / la boîte d'accord. <b>ID</b> : indicatif en morse, écrit dans la cascade (comme "
+        "le « Waterfall ID » d'EasyPal, ~3,5 s sur 400-2600 Hz) ou les deux, au choix à côté de la case "
+        "« ID en fin d'émission » (onglet TX), qui l'ajoute à la fin de chaque émission.",
         "<b>WAVE</b> / texte waterfall : fichiers begin.wav / end.wav, <b>texte ou image</b> dessinés dans le "
         "waterfall du correspondant (Action → Texte waterfall… → « Image… » pour une photo, un logo, votre QSL) ; "
         "« Sauve » en fait un begin.wav joué avant chaque émission, comme EasyPal. <b>Sens</b> (1.92) : en LSB, le "

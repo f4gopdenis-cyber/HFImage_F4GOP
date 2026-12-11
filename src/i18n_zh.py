@@ -1346,4 +1346,11 @@ ZH = {
     'Mettre en ligne (site web, sans émettre)': '上传（网站，不发射）',
     'Site web : image TX envoyée sur le serveur FTP (sans émission).': '网站：TX 图像已发送到 FTP 服务器（未发射）。',
     'image TX mise en ligne ({0})': 'TX 图像已上传 ({0})',
+    'ID (indicatif)': '识别（呼号）',
+    "ID en fin d'émission": '发射结束时发识别',
+    'Morse': 'CW',
+    'Cascade': '瀑布图',
+    'Cascade + morse': '瀑布图 + CW',
+    'identification cascade': '瀑布图识别',
+    'identification cascade + morse': '瀑布图 + CW 识别',
 }

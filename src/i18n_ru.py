@@ -1354,4 +1354,11 @@ RU = {
     'Mettre en ligne (site web, sans émettre)': 'Выложить (веб-сайт, без передачи)',
     'Site web : image TX envoyée sur le serveur FTP (sans émission).': 'Сайт: изображение TX отправлено на FTP-сервер (без передачи).',
     'image TX mise en ligne ({0})': 'изображение TX выложено ({0})',
+    'ID (indicatif)': 'ID (позывной)',
+    "ID en fin d'émission": 'ID в конце передачи',
+    'Morse': 'CW',
+    'Cascade': 'Водопад',
+    'Cascade + morse': 'Водопад + CW',
+    'identification cascade': 'идентификация на водопаде',
+    'identification cascade + morse': 'идентификация на водопаде + CW',
 }
