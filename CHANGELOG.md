@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.80 — bouton webcam en vraie tuile (F4GOP)
+
+- Boutons arrondis : le petit bouton appareil photo est maintenant une **vraie petite tuile arrondie**, de la couleur et de la hauteur de « Fréquence ▾ », éclairée au survol (avant : icône seule, sans fond). Écart de 5 px avec « Fréquence ▾ », comme entre les tuiles ; icône un peu plus grande (20 px). Il ne change plus la largeur des colonnes de la grille.
+
 ## Version 2.79 — petit bouton webcam (F4GOP)
 
 - La webcam s'ouvre par un **petit bouton appareil photo** juste à gauche de « Fréquence ▾ » (ligne « Attendre fréquence libre »), aux couleurs du thème, comme dans TxPix ; le bouton « Webcam… » de la barre de l'onglet TX est retiré (la barre retrouve sa place). Menu Images et clic droit sur l'image TX → « Photo avec la webcam… » : inchangés.

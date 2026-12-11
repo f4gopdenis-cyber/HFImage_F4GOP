@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.79"
+VERSION = "2.80"
 
 
 def _take_profile(argv):
@@ -1936,18 +1936,19 @@ class App(tk.Tk):
         bq._hf_key = "freqmenu"
         self.gbtn["freqmenu"] = bq            # même style que les tuiles (arrondi, relief, couleurs)
         tip(bq, "Cliquez pour changer de fréquence")
-        # 2.79 : « Attendre fréquence libre » + petit bouton webcam juste à gauche de « Fréquence ▾ »
-        fw = self._freq_cell = tk.Frame(row, bg=GREEN)
-        fw.grid(row=4, column=0, columnspan=3, sticky="nsew")
-        bc = self.bt_cam = tk.Button(fw, bg="white", cursor="hand2", activebackground="#e6ffe6", relief="raised",
-                                     bd=1, padx=4, pady=0, command=self.open_webcam)
-        bc.pack(side="right", fill="y", padx=1, pady=1)
-        tip(bc, "Photo avec la webcam")
-        tk.Checkbutton(fw, text="Attendre fréquence libre", variable=self.v_waitfree, bg=GREEN,
+        tk.Checkbutton(row, text="Attendre fréquence libre", variable=self.v_waitfree, bg=GREEN,
                        activebackground=GREEN, font=("TkDefaultFont", 8), anchor="w",
                        command=lambda: (self.conf.__setitem__("wait_free", bool(self.v_waitfree.get())),
                                         self._save_conf_file())
-                       ).pack(side="left", fill="x", expand=True)
+                       ).grid(row=4, column=0, columnspan=3, sticky="ew")
+        # 2.79 / 2.80 : petit bouton webcam juste à gauche de « Fréquence ▾ », posé au bout de la case de
+        # « Attendre fréquence libre » (place libre) : il ne change pas la largeur des colonnes
+        bc = self.bt_cam = tk.Button(row, bg="white", cursor="hand2", activebackground="#e6ffe6", relief="raised",
+                                     bd=1, padx=4, pady=0, command=self.open_webcam)
+        bc.grid(row=4, column=2, sticky="nse", padx=(0, 5), pady=1)        # écart comme entre les tuiles
+        tip(bc, "Photo avec la webcam")
+        bc.bind("<Enter>", lambda e: self._cam_hover(True), add="+")
+        bc.bind("<Leave>", lambda e: self._cam_hover(False), add="+")
         self._cam_btn_style()
         # compatibilité avec le reste du code
         self.btn_listen = self.gbtn["ecoute"]
@@ -2012,32 +2013,72 @@ class App(tk.Tk):
         if getattr(b, "_hf_key", None) == "freqmenu":
             self._cam_btn_style(kw.get("bg"), kw.get("fg"))
 
-    def _cam_btn_style(self, bg=None, fg=None):
-        """2.79 : petit bouton webcam (icône d'appareil photo dessinée) aux couleurs de « Fréquence ▾ »."""
+    @staticmethod
+    def _cam_icon_pil(hx):
+        """Icône d'appareil photo (20 × 14), dessinée en grand puis réduite : traits lisses."""
+        from PIL import ImageDraw
+        k = 4
+        im = Image.new("RGBA", (20 * k, 14 * k), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        c = tuple(int(hx[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+        d.rounded_rectangle((1 * k, 3.4 * k, 19 * k, 13 * k), radius=2.2 * k, outline=c, width=int(1.7 * k))
+        d.rectangle((6.5 * k, 1 * k, 12.5 * k, 3.4 * k), fill=c)
+        d.ellipse((6.6 * k, 5 * k, 13.4 * k, 11.8 * k), outline=c, width=int(1.7 * k))
+        d.ellipse((15.2 * k, 5 * k, 17 * k, 6.8 * k), fill=c)
+        return im.resize((20, 14), Image.LANCZOS)
+
+    def _hx(self, color):
+        return "#%02x%02x%02x" % tuple(v // 257 for v in self.winfo_rgb(color))
+
+    def _cam_btn_style(self, bg=None, fg=None, hover=None):
+        """2.79 / 2.80 : petit bouton webcam aux couleurs de « Fréquence ▾ » ; boutons arrondis : vraie
+        petite tuile arrondie (même couleur, même hauteur, survol éclairé)."""
         b = getattr(self, "bt_cam", None)
         if b is None:
             return
         bq = self.gbtn.get("freqmenu")
+        if hover is None:
+            hover = getattr(b, "_hf_hover", False)
         try:
+            if self._round_on() and bq is not None:
+                P = self.look.palette()
+                outer = self._hx(b.master.cget("bg"))
+                # hauteur NATURELLE de « Fréquence ▾ » (jamais sa hauteur réelle : sinon les deux
+                # boutons s'agrandiraient l'un l'autre sans fin)
+                nat = getattr(bq, "_hf_nat", None)
+                h = max(16, (nat[1] if nat else bq.winfo_reqheight()) - 2)   # -2 : marges de la grille
+                w = h + 8
+                fill = P["accent"] if hover else (getattr(bq, "_hf_fill", None) or P["button"])
+                ink = self._hx(P["accent_fg"] if hover else P["button_fg"])
+                key = ("r", w, h, fill, outer, ink, bool(self.conf.get("btn_3d")))
+                cache = self.__dict__.setdefault("_cam_tiles", {})
+                if key not in cache:
+                    if len(cache) > 40:
+                        cache.clear()
+                    tile = theme.round_rect(w, h, fill, outer, theme.Appearance.ROUND_R,
+                                            relief=bool(self.conf.get("btn_3d"))).convert("RGBA")
+                    ic = self._cam_icon_pil(ink)
+                    tile.alpha_composite(ic, ((w - ic.width) // 2, (h - ic.height) // 2))
+                    cache[key] = ImageTk.PhotoImage(tile)
+                b.configure(image=cache[key], bg=outer, activebackground=outer, bd=0, highlightthickness=0,
+                            relief="flat", padx=0, pady=0, width=w, height=h)
+                return
             bg = bg or (bq.cget("bg") if bq is not None else "white")
             fg = fg or (bq.cget("fg") if bq is not None else "black")
-            hx = "#%02x%02x%02x" % tuple(v // 257 for v in self.winfo_rgb(fg))
-            hb = "#%02x%02x%02x" % tuple(v // 257 for v in self.winfo_rgb(bg))
-        except tk.TclError:
+            hx, hb = self._hx(fg), self._hx(bg)
+        except (tk.TclError, KeyError, AttributeError):
             return
         cache = self.__dict__.setdefault("_cam_icons", {})
         if hx not in cache:
-            from PIL import ImageDraw
-            k = 4                                             # dessiné en grand puis réduit : traits lisses
-            im = Image.new("RGBA", (18 * k, 13 * k), (0, 0, 0, 0))
-            d = ImageDraw.Draw(im)
-            c = tuple(int(hx[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
-            d.rounded_rectangle((1 * k, 3 * k, 17 * k, 12 * k), radius=2 * k, outline=c, width=int(1.6 * k))
-            d.rectangle((6 * k, 1 * k, 11 * k, 3 * k), fill=c)
-            d.ellipse((6 * k, 4.6 * k, 12 * k, 10.6 * k), outline=c, width=int(1.6 * k))
-            d.ellipse((13.6 * k, 4.4 * k, 15.2 * k, 6 * k), fill=c)
-            cache[hx] = ImageTk.PhotoImage(im.resize((18, 13), Image.LANCZOS))
-        b.configure(image=cache[hx], bg=hb, activebackground=hb, relief=bq.cget("relief") if bq is not None else "raised")
+            cache[hx] = ImageTk.PhotoImage(self._cam_icon_pil(hx))
+        b.configure(image=cache[hx], bg=hb, activebackground=hb, width=0, height=0, padx=4, pady=0,
+                    bd=1, relief=bq.cget("relief") if bq is not None else "raised")
+
+    def _cam_hover(self, inside):
+        b = getattr(self, "bt_cam", None)
+        if b is not None and self._round_on():
+            b._hf_hover = inside
+            self._cam_btn_style(hover=inside)
 
     def _classic_fg(self, b):
         """Couleur de texte « normale » d'un bouton de la grille dans le thème en cours (style Classique)."""
