@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.78"
+VERSION = "2.79"
 
 
 def _take_profile(argv):
@@ -1008,6 +1008,8 @@ class App(tk.Tk):
                 b._hf_round = b._hf_nat = None         # (sans image, Tk les lirait en caractères)
             if modern or st != "off":                  # Classique : boutons au repos laissés au thème
                 self._btn_color(b, st)
+        self._cam_btn_style()                          # 2.79 : icône webcam aux couleurs du thème
+        self.after_idle(self._cam_btn_style)
         self._data_auto_paint()
         self._pre_btn_paint(force=True)
         self._topbar_show()
@@ -1934,11 +1936,19 @@ class App(tk.Tk):
         bq._hf_key = "freqmenu"
         self.gbtn["freqmenu"] = bq            # même style que les tuiles (arrondi, relief, couleurs)
         tip(bq, "Cliquez pour changer de fréquence")
-        tk.Checkbutton(row, text="Attendre fréquence libre", variable=self.v_waitfree, bg=GREEN,
+        # 2.79 : « Attendre fréquence libre » + petit bouton webcam juste à gauche de « Fréquence ▾ »
+        fw = self._freq_cell = tk.Frame(row, bg=GREEN)
+        fw.grid(row=4, column=0, columnspan=3, sticky="nsew")
+        bc = self.bt_cam = tk.Button(fw, bg="white", cursor="hand2", activebackground="#e6ffe6", relief="raised",
+                                     bd=1, padx=4, pady=0, command=self.open_webcam)
+        bc.pack(side="right", fill="y", padx=1, pady=1)
+        tip(bc, "Photo avec la webcam")
+        tk.Checkbutton(fw, text="Attendre fréquence libre", variable=self.v_waitfree, bg=GREEN,
                        activebackground=GREEN, font=("TkDefaultFont", 8), anchor="w",
                        command=lambda: (self.conf.__setitem__("wait_free", bool(self.v_waitfree.get())),
                                         self._save_conf_file())
-                       ).grid(row=4, column=0, columnspan=3, sticky="ew")
+                       ).pack(side="left", fill="x", expand=True)
+        self._cam_btn_style()
         # compatibilité avec le reste du code
         self.btn_listen = self.gbtn["ecoute"]
         self.btn_bsr = self.gbtn["bsr"]
@@ -1972,6 +1982,8 @@ class App(tk.Tk):
                 bg, fg = P["accent"], P["accent_fg"]          # l'émission : la tuile principale
             b.configure(bg=bg, fg=fg, activebackground=P["accent"] if state == "off" else bg,
                         activeforeground=P["accent_fg"] if state == "off" else fg, relief="flat")
+            if key == "freqmenu":
+                self._cam_btn_style(bg, fg)
             if key and self._round_on():                      # 2.06 : coins arrondis (option)
                 self._round_grid(b, bg)
             elif key:                                         # 1.58 : boutons plats compacts, sans icône
@@ -1997,6 +2009,35 @@ class App(tk.Tk):
             dark = "#000000" if state != "off" and self._is_light(fg) else fg
             kw["fg"] = kw["activeforeground"] = dark
         b.configure(**kw)
+        if getattr(b, "_hf_key", None) == "freqmenu":
+            self._cam_btn_style(kw.get("bg"), kw.get("fg"))
+
+    def _cam_btn_style(self, bg=None, fg=None):
+        """2.79 : petit bouton webcam (icône d'appareil photo dessinée) aux couleurs de « Fréquence ▾ »."""
+        b = getattr(self, "bt_cam", None)
+        if b is None:
+            return
+        bq = self.gbtn.get("freqmenu")
+        try:
+            bg = bg or (bq.cget("bg") if bq is not None else "white")
+            fg = fg or (bq.cget("fg") if bq is not None else "black")
+            hx = "#%02x%02x%02x" % tuple(v // 257 for v in self.winfo_rgb(fg))
+            hb = "#%02x%02x%02x" % tuple(v // 257 for v in self.winfo_rgb(bg))
+        except tk.TclError:
+            return
+        cache = self.__dict__.setdefault("_cam_icons", {})
+        if hx not in cache:
+            from PIL import ImageDraw
+            k = 4                                             # dessiné en grand puis réduit : traits lisses
+            im = Image.new("RGBA", (18 * k, 13 * k), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            c = tuple(int(hx[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+            d.rounded_rectangle((1 * k, 3 * k, 17 * k, 12 * k), radius=2 * k, outline=c, width=int(1.6 * k))
+            d.rectangle((6 * k, 1 * k, 11 * k, 3 * k), fill=c)
+            d.ellipse((6 * k, 4.6 * k, 12 * k, 10.6 * k), outline=c, width=int(1.6 * k))
+            d.ellipse((13.6 * k, 4.4 * k, 15.2 * k, 6 * k), fill=c)
+            cache[hx] = ImageTk.PhotoImage(im.resize((18, 13), Image.LANCZOS))
+        b.configure(image=cache[hx], bg=hb, activebackground=hb, relief=bq.cget("relief") if bq is not None else "raised")
 
     def _classic_fg(self, b):
         """Couleur de texte « normale » d'un bouton de la grille dans le thème en cours (style Classique)."""
@@ -2436,7 +2477,6 @@ class App(tk.Tk):
         r1 = ttk.Frame(tb)
         r1.pack(fill="x")
         ttk.Button(r1, text="Ouvrir une image…", command=self.open_image).pack(side="left", padx=(0, 4))
-        ttk.Button(r1, text="Webcam…", command=self.open_webcam).pack(side="left", padx=(0, 4))   # 2.78
         ttk.Button(r1, text="Envoyer un fichier…", command=self.send_file).pack(side="left", padx=(0, 4))
         # 2.74 (VK6NJP) : image TX sur le site web sans l'émettre (SWL, images d'information)
         ttk.Button(r1, text="Mettre en ligne", command=self.web_upload_tx).pack(side="left", padx=(0, 10))

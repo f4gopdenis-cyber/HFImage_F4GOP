@@ -415,7 +415,7 @@ s.append(img("galerie.png", 160, "La galerie des dernières images reçues."))
 s.append(PageBreak())
 s.append(P("5. Envoyer une image (modes HFImage)", "h1"))
 s += N(["Onglet <b>TX</b> → <b>Ouvrir une image…</b> (JPG, PNG, GIF, WebP, AVIF, SVG, BMP…), ou menu Images → "
-        "<b>Choisir une image (vignettes)…</b> : les images du dossier en vignettes, double-clic pour la prendre. Bouton <b>Webcam…</b> "
+        "<b>Choisir une image (vignettes)…</b> : les images du dossier en vignettes, double-clic pour la prendre. Petit bouton <b>appareil photo</b> à côté de « Fréquence ▾ » "
         "(ou clic droit sur l'image TX → Photo avec la webcam…) : aperçu en direct, effet miroir, compte à rebours "
         "de 3 s, « Prendre la photo », « Utiliser cette photo » (rangée dans le dossier Webcam et mise dans l'onglet "
         "TX). La première fois, HFImage propose de télécharger la bibliothèque de la caméra (OpenCV, ~40 Mo, une "

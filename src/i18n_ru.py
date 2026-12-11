@@ -1389,4 +1389,5 @@ RU = {
     'Vérifiez la connexion Internet, puis réessayez.': 'Проверьте подключение к Интернету и повторите.',
     'Bibliothèque de la webcam installée.': 'Библиотека веб-камеры установлена.',
     'OpenCV : {0} %': 'OpenCV: {0} %',
+    'Photo avec la webcam': 'Фото с веб-камеры',
 }

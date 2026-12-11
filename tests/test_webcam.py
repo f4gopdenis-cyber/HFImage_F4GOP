@@ -156,3 +156,28 @@ class Fenetre(unittest.TestCase):
             a.open_webcam()
         ask.assert_called_once()
         self.assertFalse(getattr(a, "_cam_busy", False))
+
+
+class PetitBouton(Fenetre):
+    test_photo_onglet_tx = test_proposition_telechargement = None
+
+    """2.79 : petit bouton webcam à côté de « Fréquence ▾ » (plus de bouton dans la barre TX)."""
+
+    def test_bouton(self):
+        a = self.a
+        self.assertTrue(str(a.bt_cam.cget("image")))                 # icône dessinée
+        texts = []
+
+        def walk(w):
+            for c in w.winfo_children():
+                try:
+                    texts.append(str(c.cget("text")))
+                except Exception:
+                    pass
+                walk(c)
+        walk(a.tab_tx)
+        self.assertNotIn("Webcam…", texts)
+        with mock.patch.object(a, "open_webcam") as ow:
+            a.bt_cam.configure(command=a.open_webcam)
+            a.bt_cam.invoke()
+        ow.assert_called_once()

@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.79 — petit bouton webcam (F4GOP)
+
+- La webcam s'ouvre par un **petit bouton appareil photo** juste à gauche de « Fréquence ▾ » (ligne « Attendre fréquence libre »), aux couleurs du thème, comme dans TxPix ; le bouton « Webcam… » de la barre de l'onglet TX est retiré (la barre retrouve sa place). Menu Images et clic droit sur l'image TX → « Photo avec la webcam… » : inchangés.
+
 ## Version 2.78 — photo avec la webcam (comme TxPix)
 
 - Onglet TX : bouton **Webcam…** (aussi menu Images et clic droit sur l'image TX → « Photo avec la webcam… ») : aperçu en direct, effet miroir, compte à rebours de 3 s, « Prendre la photo », « Reprendre », « Utiliser cette photo » (enregistrée dans le dossier Webcam et mise dans l'onglet TX). Choix de la caméra et de la résolution, retenus. Aperçu en pause pendant une émission, caméra libérée à la fermeture.

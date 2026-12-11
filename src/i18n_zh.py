@@ -1381,4 +1381,5 @@ ZH = {
     'Vérifiez la connexion Internet, puis réessayez.': '请检查网络连接后重试。',
     'Bibliothèque de la webcam installée.': '摄像头库已安装。',
     'OpenCV : {0} %': 'OpenCV: {0} %',
+    'Photo avec la webcam': '用摄像头拍照',
 }

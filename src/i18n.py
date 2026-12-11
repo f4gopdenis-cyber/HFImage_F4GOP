@@ -2171,6 +2171,7 @@ T = [
     ('Vérifiez la connexion Internet, puis réessayez.', 'Check the Internet connection, then try again.', 'Internetverbindung prüfen und erneut versuchen.', 'Compruebe la conexión a Internet y vuelva a intentarlo.', 'Verificare la connessione Internet e riprovare.'),
     ('Bibliothèque de la webcam installée.', 'Webcam library installed.', 'Webcam-Bibliothek installiert.', 'Biblioteca de la webcam instalada.', 'Libreria webcam installata.'),
     ('OpenCV : {0} %', 'OpenCV: {0} %', 'OpenCV: {0} %', 'OpenCV: {0} %', 'OpenCV: {0} %'),
+    ('Photo avec la webcam', 'Photo with the webcam', 'Foto mit der Webcam', 'Foto con la webcam', 'Foto con la webcam'),
 ]
 
 _lang = "fr"
