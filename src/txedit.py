@@ -487,6 +487,7 @@ class TxEditor:
             m.add_command(label=tr("Enregistrer l'image…"), command=a.save_tx_image)     # 2.13 (BH2RMX)
             # 2.34 (VK6ATI) : copier l'image TX telle qu'elle partira, pour la coller dans Teams…
             m.add_command(label=tr("Copier l'image"), command=a.copy_tx_image)
+            m.add_command(label=tr("Photo avec la webcam…"), command=a.open_webcam)      # 2.78
             # 2.74 (VK6NJP) : sur le site web sans émettre
             m.add_command(label=tr("Mettre en ligne (site web, sans émettre)"), command=a.web_upload_tx)
         if self.view.zoom > 1.0:

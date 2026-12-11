@@ -74,6 +74,8 @@ jobs:
         if: steps.ver.outputs.exists == 'no'
         working-directory: src
         shell: pwsh
+        env:
+          HFI_TEST_CAM: "1"
         run: |
           $p = Start-Process -FilePath dist\HFImage_F4GOP.exe -ArgumentList "--selftest", "$env:RUNNER_TEMP\selftest.txt" -PassThru
           if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "autotest trop long" }
@@ -82,6 +84,7 @@ jobs:
           echo "::notice::Autotest : $r"
           if (-not (Select-String -Path "$env:RUNNER_TEMP\selftest.txt" -Pattern "DATAC1X: .* -> OK" -Quiet)) { throw "modems en échec" }
           if (-not (Select-String -Path "$env:RUNNER_TEMP\selftest.txt" -Pattern "HamDRM \(EasyPal\): .* -> OK" -Quiet)) { throw "mode EasyPal (hamdrm.dll) en échec" }
+          if (-not (Select-String -Path "$env:RUNNER_TEMP\selftest.txt" -Pattern "Webcam \(OpenCV .*\) -> OK" -Quiet)) { throw "webcam (OpenCV téléchargé) en échec" }
 
       - name: Nouveautés (CHANGELOG.md)
         if: steps.ver.outputs.exists == 'no'
@@ -172,6 +175,8 @@ jobs:
         if: steps.w7.outputs.todo == 'yes'
         working-directory: src
         shell: pwsh
+        env:
+          HFI_TEST_CAM: "1"
         run: |
           Rename-Item dist\HFImage_F4GOP.exe HFImage_F4GOP_Win7.exe
           $p = Start-Process -FilePath dist\HFImage_F4GOP_Win7.exe -ArgumentList "--selftest", "$env:RUNNER_TEMP\selftest.txt" -PassThru
@@ -179,6 +184,7 @@ jobs:
           Get-Content "$env:RUNNER_TEMP\selftest.txt"
           if (-not (Select-String -Path "$env:RUNNER_TEMP\selftest.txt" -Pattern "DATAC1X: .* -> OK" -Quiet)) { throw "modems en échec" }
           if (-not (Select-String -Path "$env:RUNNER_TEMP\selftest.txt" -Pattern "HamDRM \(EasyPal\): .* -> OK" -Quiet)) { throw "mode EasyPal (hamdrm.dll) en échec" }
+          if (-not (Select-String -Path "$env:RUNNER_TEMP\selftest.txt" -Pattern "Webcam \(OpenCV .*\) -> OK" -Quiet)) { throw "webcam (OpenCV téléchargé) en échec" }
 
       - name: Ajout à la release
         if: steps.w7.outputs.todo == 'yes'
@@ -262,6 +268,8 @@ jobs:
         if: steps.lx.outputs.todo == 'yes'
         working-directory: src
         shell: bash
+        env:
+          HFI_TEST_CAM: "1"
         run: |
           set +e
           timeout 600 xvfb-run -a dist/HFImage_F4GOP_Linux --selftest "$RUNNER_TEMP/selftest.txt" > "$RUNNER_TEMP/out.txt" 2>&1
@@ -274,6 +282,7 @@ jobs:
           echo "::notice::Autotest Linux : $(grep -E 'DATAC|HamDRM|RÉSULTAT' "$RUNNER_TEMP/selftest.txt" | tr '\n' '|')"
           grep -q "DATAC1X: .* -> OK" "$RUNNER_TEMP/selftest.txt" || { echo "::error::modems en échec"; exit 1; }
           grep -q "HamDRM (EasyPal): .* -> OK" "$RUNNER_TEMP/selftest.txt" || { echo "::error::HamDRM en échec"; exit 1; }
+          grep -q "Webcam (OpenCV .*) -> OK" "$RUNNER_TEMP/selftest.txt" || { echo "::error::webcam (OpenCV) en échec"; exit 1; }
           grep -q "PortAudio : PortAudio" "$RUNNER_TEMP/selftest.txt" || { echo "::error::PortAudio absent"; exit 1; }
 
       - name: Ajout à la release

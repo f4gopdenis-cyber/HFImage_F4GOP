@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.77"
+VERSION = "2.78"
 
 
 def _take_profile(argv):
@@ -1411,6 +1411,7 @@ class App(tk.Tk):
         m.add_cascade(label="CAT", menu=self.cat_menu)
         i = tk.Menu(m, tearoff=0)
         i.add_command(label="Ouvrir une image…", command=self.open_image)
+        i.add_command(label="Photo avec la webcam…", command=self.open_webcam)          # 2.78
         i.add_command(label="Choisir une image (vignettes)…", command=self.pick_image)       # 2.66
         i.add_command(label="Coller l'image (Ctrl+V)", command=self.paste_image)
         i.add_command(label="Envoyer un fichier…", command=self.send_file)
@@ -2435,6 +2436,7 @@ class App(tk.Tk):
         r1 = ttk.Frame(tb)
         r1.pack(fill="x")
         ttk.Button(r1, text="Ouvrir une image…", command=self.open_image).pack(side="left", padx=(0, 4))
+        ttk.Button(r1, text="Webcam…", command=self.open_webcam).pack(side="left", padx=(0, 4))   # 2.78
         ttk.Button(r1, text="Envoyer un fichier…", command=self.send_file).pack(side="left", padx=(0, 4))
         # 2.74 (VK6NJP) : image TX sur le site web sans l'émettre (SWL, images d'information)
         ttk.Button(r1, text="Mettre en ligne", command=self.web_upload_tx).pack(side="left", padx=(0, 10))
@@ -5566,6 +5568,60 @@ class App(tk.Tk):
             return
         self.conf["last_img_dir"] = os.path.dirname(p)
         self.load_image(p)
+
+    def open_webcam(self):
+        """2.78 (comme TxPix 0.48) : photo avec la webcam -> onglet TX. OpenCV n'est pas dans le .exe :
+        téléchargé une seule fois à la première utilisation (camlib)."""
+        w = getattr(self, "_webcam", None)
+        if w is not None and w.alive():
+            w.deiconify()
+            w.lift()
+            return
+        import camlib
+        if getattr(self, "_cam_busy", False):
+            messagebox.showinfo(APP, tr("Téléchargement de la bibliothèque de la webcam en cours…"))
+            return
+        cv2 = camlib.load()
+        if cv2 is None:
+            if not messagebox.askyesno(APP, tr("La photo avec la webcam a besoin d'OpenCV (bibliothèque de la "
+                                               "caméra), qui n'est pas dans HFImage pour qu'il reste léger.") + "\n\n" +
+                                       tr("Le télécharger maintenant ? Une seule fois, environ {0} Mo, depuis le "
+                                          "site officiel PyPI.").format(camlib.pin()[3])):
+                return
+            self._cam_busy = True
+            self.log(tr("Téléchargement de la bibliothèque de la webcam (OpenCV)…"))
+            step = [0]
+
+            def prog(f):
+                if f >= step[0] + 0.25:
+                    step[0] = f
+                    self.ui(self.log, f"OpenCV : {int(f * 100)} %")
+
+            def run():
+                try:
+                    camlib.install(prog)
+                    err = None if camlib.load() is not None else RuntimeError(tr("OpenCV ne se charge pas"))
+                except Exception as e:
+                    err = e
+                self.ui(self._webcam_ready, err)
+            threading.Thread(target=run, daemon=True, name="opencv-dl").start()
+            return
+        self._webcam_show(cv2)
+
+    def _webcam_ready(self, err):
+        self._cam_busy = False
+        if err:
+            self.log_exc("Webcam (OpenCV)", err)
+            messagebox.showerror(APP, tr("Bibliothèque de la webcam non installée :") + f"\n{err}\n\n" +
+                                 tr("Vérifiez la connexion Internet, puis réessayez."))
+            return
+        import camlib
+        self.log(tr("Bibliothèque de la webcam installée."))
+        self._webcam_show(camlib.load())
+
+    def _webcam_show(self, cv2):
+        import webcam
+        self._webcam = webcam.WebcamWindow(self, cv2, os.path.join(DEFAULT_OUT, "Webcam"))
 
     def pick_image(self):
         """2.66 (Keith Woodley) : les images du dossier en vignettes ; double-clic : onglet TX."""
@@ -11139,6 +11195,20 @@ def selftest(report_path, hyb_test=None):
     except Exception as e:
         ok_all = False
         lines.append(f"SVG / JPEG : ERREUR {e!r}")
+    # 2.78 : webcam (OpenCV téléchargé à la demande) : seulement si HFI_TEST_CAM=1 (fabrication GitHub)
+    if os.environ.get("HFI_TEST_CAM") == "1":
+        try:
+            import camlib
+            if not camlib.installed():
+                camlib.install()
+            cv2 = camlib.load()
+            z = np.zeros((48, 64, 3), np.uint8)
+            ok = cv2 is not None and cv2.resize(z, (32, 24)).shape == (24, 32, 3)
+            ok_all &= ok
+            lines.append(f"Webcam (OpenCV {getattr(cv2, '__version__', '?')}) -> {'OK' if ok else 'ÉCHEC'}")
+        except Exception as e:
+            ok_all = False
+            lines.append(f"Webcam (OpenCV) : ERREUR {e!r}")
     # présence Internet : le serveur est-il joignable d'ici ? (diagnostic, n'échoue pas le test)
     try:
         import paho.mqtt.client as mqtt

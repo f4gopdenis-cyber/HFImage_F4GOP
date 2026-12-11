@@ -1,5 +1,10 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.78 — photo avec la webcam (comme TxPix)
+
+- Onglet TX : bouton **Webcam…** (aussi menu Images et clic droit sur l'image TX → « Photo avec la webcam… ») : aperçu en direct, effet miroir, compte à rebours de 3 s, « Prendre la photo », « Reprendre », « Utiliser cette photo » (enregistrée dans le dossier Webcam et mise dans l'onglet TX). Choix de la caméra et de la résolution, retenus. Aperçu en pause pendant une émission, caméra libérée à la fermeture.
+- La bibliothèque de la caméra (OpenCV, ~70 Mo) **n'est pas dans le .exe** : sinon elle serait décompressée à chaque lancement, même sans webcam. La première fois qu'on ouvre la webcam, HFImage propose de la télécharger une seule fois (environ 40 Mo, fichier officiel PyPI, empreinte SHA-256 vérifiée) dans son dossier de données. Taille du .exe et démarrage inchangés.
+
 ## Version 2.77 — ID écrit dans la cascade (VK6NJP)
 
 - Onglet TX, à côté de la case **« ID en fin d'émission »** (ex « ID morse en fin d'émission ») : choix **Morse / Cascade / Cascade + morse**, comme le « Waterfall ID » d'EasyPal et l'ID de TxPix. En *Cascade*, l'indicatif est écrit en lettres dans la cascade du correspondant (400-2600 Hz, ~3,5 s, même moteur que « Texte waterfall », retourné si le poste est en LSB). Le choix vaut pour le bouton **ID** (et Émission → ID) et pour l'ID ajouté à la fin de chaque émission. Par défaut : morse, comme avant.

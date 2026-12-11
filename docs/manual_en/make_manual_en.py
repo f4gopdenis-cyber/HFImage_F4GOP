@@ -419,7 +419,10 @@ s.append(img("en_gallery.png", 150, "The gallery of the last pictures received."
 s.append(PageBreak())
 s.append(P("5. Sending a picture (HFImage modes)", "h1"))
 s += N(["<b>TX</b> tab → <b>Open image…</b> (JPG, PNG, GIF, WebP, AVIF, SVG, BMP…), or Images menu → <b>Choose a "
-        "picture (thumbnails)…</b>: the pictures of the folder as thumbnails, double-click to take one.",
+        "picture (thumbnails)…</b>: the pictures of the folder as thumbnails, double-click to take one. <b>Webcam…</b> button (or "
+        "right-click on the TX picture → Photo with the webcam…): live preview, mirror view, 3 s countdown, “Take the "
+        "photo”, “Use this photo” (saved in the Webcam folder and put in the TX tab). The first time, HFImage offers to "
+        "download the camera library (OpenCV, ~40 MB, only once): it is not inside the program so that it stays light.",
         "Station list (right-click): <b>all stations</b> or <b>my frequency only</b> (± 3 kHz), sorted by <b>callsign</b> "
         "or by <b>frequency</b>, and <b>favourites</b> (marked +, always at the top and always shown).",
         "Choose the <b>Mode</b> (Auto recommended), <b>Max duration</b> (120 s by default), <b>Width</b> (auto), "

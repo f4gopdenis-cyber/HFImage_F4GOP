@@ -25,12 +25,17 @@ else:
     _pa = [p for p in ('/usr/lib/x86_64-linux-gnu/libportaudio.so.2', '/usr/lib/libportaudio.so.2')
            if _os.path.exists(p)]
     _native = [('libcodec2.so', '.'), ('libhamdrm.so', '.')] + [(p, '.') for p in _pa[:1]]
+# 2.78 : OpenCV (webcam) est téléchargé à la demande ; c'est un module « abi3 » qui a besoin de
+# python3.dll (minuscule) à côté de python3XX.dll
+_py3 = [(_os.path.join(sys.base_prefix, 'python3.dll'), '.')] if WIN and _os.path.exists(
+    _os.path.join(sys.base_prefix, 'python3.dll')) else []
 a = Analysis(['app.py'], pathex=['.'],
-             binaries=_native + _ucrt,
+             binaries=_native + _ucrt + _py3,
              datas=[('carte.bin', '.'), ('hfimage.ico', '.'), ('icon64.png', '.'), ('icon32.png', '.'), ('icon256.png', '.'), ('hommage_vk4aes.jpg', '.'), ('HFImage_mode_emploi.pdf', '.'), ('HFImage_user_manual_EN.pdf', '.'), ('LICENSE.txt', '.'), ('LICENCE.txt', '.'), ('emoji/*.png', 'emoji')] + _dnd_data,
              hiddenimports=["loopback", "backup", "jpgcopy", "netssl", "certifi", "i18n_zh", "i18n_ru", "clip", "txedit", "icons", "docking", "rxclean", "translate", "setupwiz", "bubbles", "dropfiles", "tkinterdnd2", "tkinterdnd2.TkinterDnD", "msgwin", "clocktz", "trafic", "channel", "waterfall", "hybrid", "panel", "qsl", "i18n", "wavtext", "imgfmt", "stationmap", "topdisplay", "titlebar", "presence", "theme", "updater", "tkinter.colorchooser", "paho.mqtt.client", "tkinter.simpledialog",
                             "serial.tools.list_ports", "secrets", "hmac", "radio", "radiodlg", "gallery", "qrmfilter", "websync", "sites", "tci", "flag", "email.utils", "trafic", "wavanalyze", "anadlg", "riglist", "contextlib",
-                            "xmlrpc.client", "buildinfo", "hamdrm", "easypal_hybrid", "PIL._tkinter_finder", "PIL.ImageTk"] + (["comtypes", "comtypes.client", "comtypes.automation"] if WIN else [])
+                            "xmlrpc.client", "buildinfo", "hamdrm", "easypal_hybrid", "PIL._tkinter_finder", "PIL.ImageTk",
+                            "camlib", "webcam", "copy", "platform", "typing", "importlib", "numpy.core.multiarray"] + (["comtypes", "comtypes.client", "comtypes.automation"] if WIN else [])
                            + _legacy + ([] if LEGACY else ["resvg_py"]),
              excludes=['scipy', 'skimage', 'matplotlib', 'pandas', 'IPython', 'pytest',
                        'PIL.ImageCms', 'numpy.f2py', 'numpy.testing', 'setuptools', 'pkg_resources', 'comtypes.test'] + (['resvg_py'] if LEGACY else []))
