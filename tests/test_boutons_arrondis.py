@@ -91,7 +91,7 @@ class Arrondis(unittest.TestCase):
         a._btn_color(b, "tx")                                          # émission : rouge
         self.pump(3)
         self.assertNotEqual(str(b.cget("image")), im0)
-        self.assertEqual(b._hf_fill, a.look.palette()["bad"])
+        self.assertEqual(b._hf_fill, a.TX_PHASE["tx"][0])               # 2.83 : rouge, comme TxPix
 
     def test_style_classique_non_concerne(self):
         a = self.a

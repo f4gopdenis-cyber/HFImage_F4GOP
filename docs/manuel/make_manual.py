@@ -430,7 +430,7 @@ s += N(["Onglet <b>TX</b> → <b>Ouvrir une image…</b> (JPG, PNG, GIF, WebP, A
         "s'affiche avec sa taille et sa qualité.",
         "<b>▶ Émettre</b> (ou bouton ÉMISSION). La barre de progression suit l'émission. Si une autre station "
         "émet déjà (signal reçu, ou station en ligne en émission sur votre fréquence), le bouton devient "
-        "<b>ATTENTE…</b> et l'émission part toute seule 2 à 6 s après la fin de l'autre (case <b>Attendre "
+        "<b>« ■ Occupée »</b> (violet) et l'émission part toute seule 2 à 6 s après la fin de l'autre (case <b>Attendre "
         "fréquence libre</b> sous les boutons, cochée par défaut). Clic sur ÉMISSION : annuler ; clic droit : "
         "émettre tout de suite. Les réponses automatiques (ACK, BSR, FIX) n'attendent pas.",
         "Si des stations demandent des morceaux (BSR), <b>+ Compléter</b> / FIX envoie seulement ce qui manque."])

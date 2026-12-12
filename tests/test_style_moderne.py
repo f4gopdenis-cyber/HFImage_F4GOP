@@ -107,7 +107,7 @@ class Appli(unittest.TestCase):
         self.assertEqual(str(b.cget("image")), "")
         self.assertEqual(str(b.cget("relief")), "flat")
         self.assertEqual(int(b.cget("pady")), 3)
-        self.assertEqual(str(a.gbtn["tx"].cget("bg")), theme.MODERN["Vert EasyPal"]["accent"])
+        self.assertEqual(str(a.gbtn["tx"].cget("bg")), theme.MODERN["Vert EasyPal"]["button"])   # 2.83
         self.style(False)
         self.assertEqual(str(b.cget("image")), "")
         self.assertEqual(str(b.cget("compound")), "none")
@@ -144,9 +144,9 @@ class Appli(unittest.TestCase):
         a = self.a
         self.style(True, "Sombre")
         a._btn_color(a.gbtn["tx"], "tx")
-        self.assertEqual(str(a.gbtn["tx"].cget("bg")), theme.MODERN["Sombre"]["bad"])
+        self.assertEqual(str(a.gbtn["tx"].cget("bg")), a.TX_PHASE["tx"][0])                 # 2.83 : rouge TxPix
         a._btn_color(a.gbtn["tx"], "off")
-        self.assertEqual(str(a.gbtn["tx"].cget("bg")), theme.MODERN["Sombre"]["accent"])    # tuile principale
+        self.assertEqual(str(a.gbtn["tx"].cget("bg")), theme.MODERN["Sombre"]["button"])    # 2.83 : comme les autres
 
 
 if __name__ == "__main__":

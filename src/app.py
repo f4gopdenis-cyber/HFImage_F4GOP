@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.82"
+VERSION = "2.83"
 
 
 def _take_profile(argv):
@@ -1964,7 +1964,11 @@ class App(tk.Tk):
         self._btn_color(self.gbtn[key], "on" if on else "off")
 
     BTN_CLASSIC = {"off": ("white", "#e6ffe6", None, "raised"), "on": (BTN_ON, None, None, "sunken"),
-                   "wait": ("#ffb84d", "#ffc870", None, None), "tx": ("#ff6b6b", "#ff8f8f", None, None)}
+                   "wait": ("#ffb84d", "#ffc870", None, None), "tx": ("#ff6b6b", "#ff8f8f", None, None),
+                   # 2.83 (comme TxPix 0.49.5) : ÉMISSION pendant l'envoi : préparation / dépôt (orange),
+                   # fréquence occupée (violet), le poste émet (rouge)
+                   "upload": ("#e8a317", "#f0b840", None, None), "waitfree": ("#8e6cc4", "#a184d0", None, None)}
+    TX_PHASE = {"upload": ("#d08a00", "#ffffff"), "waitfree": ("#6d4c9f", "#ffffff"), "tx": ("#c62828", "#ffffff")}
 
     def _tile_icon(self, key, color, size=18):
         """Icône d'une tuile (style Moderne), gardée en mémoire par couleur."""
@@ -1982,10 +1986,10 @@ class App(tk.Tk):
         b._hf_state = state
         if P:
             bg, fg = {"off": (P["button"], P["button_fg"]), "on": (P["accent"], P["accent_fg"]),
-                      "wait": ("#ffb84d", "#1a1a1a"), "tx": (P["bad"], "#ffffff")}[state]
+                      "wait": ("#ffb84d", "#1a1a1a"), "tx": self.TX_PHASE["tx"],
+                      "upload": self.TX_PHASE["upload"], "waitfree": self.TX_PHASE["waitfree"]}[state]
             key = getattr(b, "_hf_key", None)
-            if key == "tx" and state == "off":
-                bg, fg = P["accent"], P["accent_fg"]          # l'émission : la tuile principale
+            # 2.83 (F4GOP, comme TxPix) : au repos, ÉMISSION a la couleur des autres boutons
             b.configure(bg=bg, fg=fg, activebackground=P["accent"] if state == "off" else bg,
                         activeforeground=P["accent_fg"] if state == "off" else fg, relief="flat")
             if key == "freqmenu":
@@ -2230,8 +2234,7 @@ class App(tk.Tk):
         import random
         self._wait_job = {"fn": fn, "what": what, "t0": time.time(), "free": None,
                           "delay": random.uniform(2.0, 6.0), "who": who}
-        self._set_text(self.gbtn["tx"], "ATTENTE…")
-        self._btn_color(self.gbtn["tx"], "wait")
+        self._tx_phase("■ Occupée", "waitfree")    # 2.83 : violet, comme TxPix
         self.log(tr("Fréquence occupée") + f" ({who}) : " + tr("émission en attente") + f" ({what}). "
                  + tr("Clic sur ÉMISSION : annuler ; clic droit : émettre tout de suite."))
         self._wait_tick()
@@ -2267,6 +2270,8 @@ class App(tk.Tk):
         self._wait_job = None
         if not self.tx_busy:
             self._set_text(self.gbtn["tx"], "ÉMISSION")
+            self.gbtn["tx"]._hf_phase = None
+            self._fit_tx_font(self.gbtn["tx"], reset=True)
             self._btn_color(self.gbtn["tx"], "off")
             self.v_state.set("RÉCEPTION" if self.rx_stream is not None else "")
 
@@ -7756,8 +7761,7 @@ class App(tk.Tk):
         self.tx_busy = True
         self.stop_tx.clear()
         self.v_state.set("ÉMISSION EN COURS")
-        self._set_text(self.gbtn["tx"], "STOP")
-        self._btn_color(self.gbtn["tx"], "tx")
+        self._tx_phase("■ ARRÊTER", "upload")              # 2.83 : préparation en orange, rouge au PTT
         if job["kind"] in ("image", "text", "hybrid", "file"):
             self.show_tab("tx", focus=False)
         threading.Thread(target=self._tx_thread, args=(job,), daemon=True).start()
@@ -7859,9 +7863,49 @@ class App(tk.Tk):
         return (bool(drm), zlib.crc32(tx.data), len(tx.data), tx.fmt, tx.call,
                 cfg.get("host"), cfg.get("port"), cfg.get("user"), cfg.get("dir"), cfg.get("url"))
 
+    def _tx_phase(self, text, state):
+        """2.83 (comme TxPix 0.49.5) : le bouton ÉMISSION montre où en est l'envoi : préparation / dépôt
+        (orange), fréquence occupée (violet), émission (rouge). Un clic arrête, comme avant."""
+        b = self.gbtn.get("tx")
+        if b is None:
+            return
+        if state != "waitfree" and not self.tx_busy:
+            return
+        if getattr(b, "_hf_phase", None) != (text, state):
+            b._hf_phase = (text, state)
+            self._set_text(b, text)
+            self._btn_color(b, state)
+            self._fit_tx_font(b)
+
+    def _fit_tx_font(self, b, reset=False):
+        """2.83 : texte plus long (« ■ Fréquence occupée ») : police réduite pour tenir dans la tuile."""
+        import tkinter.font as tkf
+        if not hasattr(b, "_hf_font0"):
+            b._hf_font0 = b.cget("font")
+        if reset:
+            b.configure(font=b._hf_font0)
+            return
+        try:
+            f0 = tkf.Font(font=b._hf_font0)
+            fam, size, weight = f0.actual("family"), f0.actual("size"), f0.actual("weight")
+            avail = max(30, (b.winfo_width() if b.winfo_width() > 1 else b.winfo_reqwidth()) - 10)
+            txt, sign, n = b.cget("text"), (-1 if size < 0 else 1), abs(size)
+            while n > 6 and tkf.Font(family=fam, size=sign * n, weight=weight).measure(txt) > avail:
+                n -= 1
+            b.configure(font=b._hf_font0 if n == abs(size) else (fam, sign * n, weight))
+        except tk.TclError:
+            pass
+
     def _hyb_upload(self, tx, cfg, drm):
         """Dépose l'image (fil de fond). -> lien public (HFImage) ou (nom, blob) (EasyPal)."""
-        prog = lambda f: self.ui(self.pb_tx.configure, {"value": 100 * f})
+        last = [-1]
+
+        def prog(f):
+            self.ui(self.pb_tx.configure, {"value": 100 * f})
+            p = int(100 * f) // 5 * 5                       # 2.83 : « ■ Dépôt 45 % » (par pas de 5 %)
+            if p != last[0]:
+                last[0] = p
+                self.ui(self._tx_phase, "■ Dépôt {0} %".format(p), "upload")
         keep = int(self.conf.get("hyb_keep", 3) or 0)
         log = lambda m: self.ui(self.log, m)
         if drm:
@@ -7890,6 +7934,7 @@ class App(tk.Tk):
         self.ui(self.log, f"Hybride : dépôt de {len(tx.data)} octets sur {cfg['host']}…")
         hybrid.upload(cfg, name, tx.data, progress=prog)
         # on vérifie que l'image est bien lisible par le lien public AVANT d'émettre
+        self.ui(self._tx_phase, "■ Vérification", "upload")
         url, base = hybrid.verify_public(cfg, name, tx.data)
         if base.rstrip("/") != cfg["url"].rstrip("/"):
             self.ui(self._fix_public_url, base)
@@ -8355,6 +8400,7 @@ class App(tk.Tk):
                 r = self.rig
                 rig = r if r is not None and r._sig == radio.cat_signature(cfg) else None
             data_back = self._data_auto_on(rig, job)
+            self.ui(self._tx_phase, "■ EN ÉMISSION", "tx")      # 2.83 : rouge quand le poste émet
             if cfg["ptt"] != "VOX":
                 ptt = radio.Ptt(cfg, rig)
                 ptt.tx()
@@ -8500,6 +8546,8 @@ class App(tk.Tk):
     def _tx_done(self, relisten):
         self.tx_busy = False
         self._set_text(self.gbtn["tx"], "ÉMISSION")
+        self.gbtn["tx"]._hf_phase = None
+        self._fit_tx_font(self.gbtn["tx"], reset=True)
         self._btn_color(self.gbtn["tx"], "off")
         self.pb_tx.configure(value=0)
         self.v_state.set("Réception arrêtée")

@@ -1392,4 +1392,10 @@ RU = {
     'Photo avec la webcam': 'Фото с веб-камеры',
     'Niveau RX (entrée de la carte son) : {0}. Bon niveau (vert) : entre -45 et -20 dBFS avec le seul bruit de la bande. Bleu : trop faible ; orange : un peu fort ; rouge : la carte son sature (baissez le niveau audio USB / ACC du poste). Coupez aussi le NR, le notch et le noise blanker du poste.': 'Уровень RX (вход звуковой карты): {0}. Хороший уровень (зелёный): от -45 до -20 dBFS при одном шуме диапазона. Синий: слишком слабо; оранжевый: немного сильно; красный: карта перегружена (уменьшите уровень звука USB / ACC трансивера). Отключите также NR, notch и noise blanker трансивера.',
     'Niveau RX : bleu trop faible, vert bon (-45 à -20 dBFS), orange un peu fort, rouge saturation. Cliquez pour le conseil de réglage.': 'Уровень RX: синий — слишком слабый, зелёный — хороший (от -45 до -20 dBFS), оранжевый — сильноват, красный — перегрузка. Нажмите для совета по настройке.',
+    '■ ARRÊTER': '■ СТОП',
+    '■ Dépôt {0} %': '■ Загрузка {0} %',
+    '■ Vérification': '■ Проверка',
+    '■ EN ÉMISSION': '■ ПЕРЕДАЧА',
+    '■ Fréquence occupée': '■ Частота занята',
+    '■ Occupée': '■ Занято',
 }

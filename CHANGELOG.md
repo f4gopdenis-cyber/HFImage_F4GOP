@@ -1,5 +1,10 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.83 — bouton ÉMISSION comme TxPix (F4GOP)
+
+- Au repos, **ÉMISSION** a la couleur des autres boutons (avant : allumé en couleur d'accent, comme s'il était actif).
+- Pendant l'envoi, il montre l'étape, comme TxPix 0.49.5 : **orange** pendant la préparation et le dépôt hybride (« ■ ARRÊTER », « ■ Dépôt 45 % », « ■ Vérification »), **violet** si la fréquence est occupée (« ■ Occupée », avant « ATTENTE… » jaune), **rouge** quand le poste émet (« ■ EN ÉMISSION »). Un clic arrête, comme avant ; texte réduit si besoin pour tenir dans la tuile.
+
 ## Version 2.82 — Rx Ok vidé à chaque émission (F4GOP)
 
 - Mode hybride (annonce DATAC ou EasyPal) : quand la **même image** était émise à nouveau (même fichier, donc même numéro), Rx Ok réaffichait les confirmations de la fois précédente au lieu de repartir de zéro (surtout après avoir reçu l'image d'un autre entre-temps). Rx Ok se vide maintenant à chaque appui sur Émettre, en mode normal comme en hybride ; la carte des stations suit. « Répéter l'annonce » et les compléments FIX ne la vident pas (même émission : les nouvelles confirmations s'ajoutent).
