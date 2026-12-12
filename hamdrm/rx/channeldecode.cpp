@@ -25,6 +25,17 @@
 
 #include "appglobal.h"
 static double hfi_med_noise = 1.0;   /* HFImage 2.64 */
+/* HFImage 2.84 : « volant » FAC. QSSTV abandonnait toute la trame quand le CRC du FAC était faux, sans
+   même avancer dans le tampon des 6 trames : avec l'entrelacement long (annonces hybrides EasyPal), une
+   seule trame FAC ratée cassait le MSC de plusieurs trames. Les paramètres FAC ne changent pas pendant
+   une émission : on garde ceux de la dernière trame FAC valide (quelques trames au plus) et on décode
+   le MSC quand même ; son propre CRC écarte tout ce qui serait faux. */
+#define HFI_FLY_MAX 6
+static double hfi_last_fac[72];
+static int hfi_fac_ok = 0, hfi_fly = 0, hfi_fly_off = -1;
+int hfi_lock_ok = 0;                   /* HFImage 2.84 : verrouillé (un FAC valide depuis la dernière synchro) */
+int hfi_resync_req = 0;                /* HFImage 2.84 : demande de nouvelle synchro (fausse accroche) */
+static int hfi_bad_fac_run = 0, hfi_resync_off = -1;
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -169,6 +180,10 @@ void channel_decoding(void)
       msc_mode = -1;
       interleaver_depth = -1;
       fac_valid = -1;
+      hfi_fac_ok = 0;
+      hfi_lock_ok = 0;
+      hfi_fly = 0;
+      hfi_bad_fac_run = 0;
       multiplex_description.HM_length = 0;
       callsignValid=false;
       return;
@@ -309,6 +324,10 @@ void channel_decoding(void)
         noise_power_density[i] = 0.0;
       SNR_estimation_valid = 0;
       fac_valid = -1;
+      hfi_fac_ok = 0;
+      hfi_lock_ok = 0;
+      hfi_fly = 0;
+      hfi_bad_fac_run = 0;
       //      audio_service_index = 1;
       return;
     }
@@ -378,18 +397,58 @@ void channel_decoding(void)
 
   crc8_c(&checksum, facblock, 48);
 
+  int hfi_flywheel = 0;
+  if (hfi_fly_off < 0)
+    hfi_fly_off = getenv("HFI_NOFLY") != NULL;   /* essais A/B */
+  if (hfi_resync_off < 0)
+    hfi_resync_off = getenv("HFI_NORESYNC") != NULL;   /* essais A/B */
+  if (fabs(checksum) > DBL_EPSILON)
+    {
+      /* HFImage 2.84 : QSSTV ne refaisait la synchro que sur un S/B < 3 dB pendant 10 trames ; une fausse
+         accroche (S/B mesuré 3 à 5 dB, FAC toujours faux) pouvait durer indéfiniment. Sans aucun FAC valide
+         depuis l'accroche : nouvelle synchro après 4 trames (1,6 s) ; une fois verrouillé : après 10. */
+      hfi_bad_fac_run++;
+      if (!hfi_resync_off && hfi_bad_fac_run >= (hfi_lock_ok ? 10 : 4))
+        {
+          hfi_resync_req = 1;
+          hfi_bad_fac_run = 0;
+        }
+    }
+  else
+    hfi_bad_fac_run = 0;
   if (fabs(checksum) > DBL_EPSILON)
      {
-      spectrum_occupancy = -1;
-      fac_valid = 0;
-      identityCount=0;
-      msc_parameters_valid = 0 ;  /* added pa0mbo 23 nov 2011 */
-      return;
+      if (!hfi_fly_off && hfi_fac_ok && hfi_lock_ok && hfi_fly < HFI_FLY_MAX && robustness_mode == robustness_mode_old
+          && spectrum_occupancy >= 0)
+        {
+          /* HFImage 2.84 : volant FAC (voir en haut) */
+          hfi_fly++;
+          hfi_flywheel = 1;
+          for (i = 0; i < 72; i++) fac_data[i] = hfi_last_fac[i];
+          for (i = 0; i < 10; i++) channel_parameters[i] = fac_data[i];
+          fac_valid = 0;
+          identityCount = 0;
+        }
+      else
+        {
+          spectrum_occupancy = -1;
+          fac_valid = 0;
+          identityCount=0;
+          msc_parameters_valid = 0 ;  /* added pa0mbo 23 nov 2011 */
+          return;
+        }
+    }
+  else
+    {
+      hfi_fac_ok = 1;
+      hfi_lock_ok = 1;
+      hfi_fly = 0;
+      for (i = 0; i < 72; i++) hfi_last_fac[i] = fac_data[i];
     }
   msc_parameters_valid = 1;
    /* frame alignment */
   temp = 2.0 * channel_parameters[0] + channel_parameters[1];
-  identity = (int) temp % 3;
+  identity = hfi_flywheel ? (frame_index - 1) % 3 : (int) temp % 3;
   if (identity != ((frame_index - 1) % 3))
       {
       old_ptr = transmission_frame_buffer_wptr;
@@ -418,11 +477,12 @@ void channel_decoding(void)
       identityCount=0;
       return;
     }
-  identityCount++;
+  if (!hfi_flywheel) identityCount++;
   audio_data_flag = (int) channel_parameters[6];
   // we need 3 consequetive valid fac's to have a complete call
 
   /* decoding of text in fac data */
+  if (!hfi_flywheel) {
   localDrmCallsign[3*identity]   = getfacchar(&facblock[10]);
   localDrmCallsign[3*identity+1] = getfacchar(&facblock[17]);
   localDrmCallsign[3*identity+2] = getfacchar(&facblock[24]);
@@ -433,6 +493,7 @@ void channel_decoding(void)
       drmCallsign=localDrmCallsign;
       callsignValid=true;
     }
+  }
 
   if ((spectrum_occupancy != spectrum_occupancy_new) || (robustness_mode_old != robustness_mode))
     {

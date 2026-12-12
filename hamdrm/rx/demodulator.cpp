@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "demodulator.h"
 #include "appglobal.h"
 #include "drm.h"
@@ -20,6 +21,9 @@ int Tg_list[DRMNUMMODES] = { Tg_A, Tg_B, Tg_C, Tg_D };
 
 float FAC_cells_sequence[200];
 bool  FACAvailable;
+extern int hfi_lock_ok;                /* HFImage 2.84 (channeldecode.cpp) */
+extern int hfi_resync_req;
+#define HFI_ERASE_MAX 3                /* au plus 3 trames faibles de suite (1,2 s) gardées comme effacées */
 float deltaFS;
 float freqOffset;
 float tempbuf[30000];
@@ -54,6 +58,7 @@ void demodulator::init()
   frequencySyncFlag = false;
   frameSyncFlag = false;
   doSynchronize=false;
+  hfi_lock_ok = 0;                     /* HFImage 2.84 : nouvelle synchro -> plus verrouillé */
   rsbufwidx = 0;
   symbufwidx = 0;
   iterationCounter=0;
@@ -113,6 +118,11 @@ bool demodulator::demodulate(float *sigin,int numSamples)
   //          fac_not_valid_counter = FACVALIDCNTR;
   //        }
   //    }
+  if (hfi_resync_req)                  /* HFImage 2.84 : fausse accroche (channeldecode.cpp) */
+    {
+      hfi_resync_req = 0;
+      doSynchronize = true;
+    }
   if (doSynchronize)
     {
       doSynchronize = false;
@@ -197,6 +207,16 @@ bool demodulator::timeSync()
                    .arg(numberOfSamples).arg( robustness_mode).arg(time_offset).arg(samplerate_offset_estimation).arg(frequency_offset_fractional_init).arg(time_offset_integer),LOGDRMDEMOD);
         }
 
+      /* HFImage 2.84 : une carte son réelle s'écarte de quelques dizaines de ppm, rarement plus de 200.
+         Une estimation au-delà de 400 ppm (fausse accroche sur un bout de trame, ex. 1869 ppm sur l'annonce
+         de F8AVP) faisait dériver le calage pendant plusieurs secondes jusqu'à perdre la synchro : on part
+         alors de 0 ppm, le suivi trouve tout seul le vrai petit écart. */
+      {
+        static int hfi_sro_off = -1;
+        if (hfi_sro_off < 0) hfi_sro_off = getenv("HFI_NOSRO") != NULL;   /* essais A/B */
+        if (!hfi_sro_off && robustness_mode != 99 && fabsf(samplerate_offset_estimation) > 400.0E-6)
+          samplerate_offset_estimation = 0.0;
+      }
       if ((fabsf(samplerate_offset_estimation) > 200.0E-5) && (robustness_mode != 99))
         {
           // sample_rate offset too large
@@ -1087,7 +1107,31 @@ bool demodulator::channelEstimation()
   addToLog(QString("SNR-FAC =%1").arg(SNR_dB),LOGDRMDEMOD);
   //  N_samples_needed = (symbols_per_frame + 1) * Ts - rsbufwidx;
 
-  if (SNR_dB < SNR_MIN_DB)
+  static int hfi_bad_streak = 0, hfi_erase_off = -1;
+  if (hfi_erase_off < 0)
+    hfi_erase_off = getenv("HFI_NOERASE") != NULL;   /* essais A/B */
+  if (SNR_dB < SNR_MIN_DB && !hfi_erase_off && hfi_lock_ok && hfi_bad_streak < HFI_ERASE_MAX)
+    {
+      /* HFImage 2.84 : trame dans un creux (QSB, crépitement) alors qu'on est verrouillé. QSSTV la jetait,
+         et le décodage canal repartait de zéro (6 trames, ~2,4 s, à attendre avec l'entrelacement long) :
+         une seule trame faible faisait perdre plusieurs segments. On la garde comme « effacée » (réponse
+         du canal nulle = aucune confiance) : l'entrelacement et le code la compensent, comme dans EasyPal. */
+      int n;
+      hfi_bad_streak++;
+      for (n = 0; n < symbols_per_frame * K_modulo; n++)
+        {
+          channel_transfer_function_buffer[2 * (transmission_frame_buffer_wptr + n)] = 0.0;
+          channel_transfer_function_buffer[2 * (transmission_frame_buffer_wptr + n) + 1] = 0.0;
+        }
+      SNR_timeout_counter--;
+      if (SNR_timeout_counter <= 0)
+        {
+          doSynchronize = true;
+          SNR_timeout_counter = SNR_TIMEOUT;
+        }
+      transmission_frame_buffer_data_valid = 1;
+    }
+  else if (SNR_dB < SNR_MIN_DB)
     {
       SNR_timeout_counter--;
       if (SNR_timeout_counter <= 0)
@@ -1108,6 +1152,7 @@ bool demodulator::channelEstimation()
       SNR_timeout_counter = SNR_TIMEOUT;
       transmission_frame_buffer_data_valid = 1;
       fac_valid = 1;
+      hfi_bad_streak = 0;
     }
   if (doSynchronize) N_samples_needed = N_symbols_mode_detection * 320 - rsbufwidx;
   else

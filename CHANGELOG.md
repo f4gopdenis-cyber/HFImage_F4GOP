@@ -1,5 +1,15 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.84 — décodeur EasyPal : accrochage et tenue de la synchro (F4GOP)
+
+Les annonces hybrides EasyPal (entrelacement long, ~10 s) étaient souvent ratées au premier passage et reçues ~10 s après EasyPal. Quatre faiblesses du décodeur hérité de QSSTV corrigées :
+- **Vitesse d'horloge aberrante** à l'accroche (ex. 1869 ppm sur F8AVP) : le calage dérivait jusqu'à perdre la synchro. Au-delà de 400 ppm, on part de 0 ppm et le suivi trouve le vrai petit écart.
+- **Fausse accroche qui ne se lâchait pas** (S/B mesuré 3 à 5 dB, FAC toujours faux) : nouvelle synchro après 1,6 s sans aucun FAC valide (10 trames une fois verrouillé).
+- **Trame FAC ratée** : la trame entière était jetée (et le MSC des trames suivantes cassé). On garde les paramètres de la dernière trame FAC valide (6 trames au plus).
+- **Trame dans un creux de QSB** (S/B < 3 dB) alors qu'on est verrouillé : le décodage repartait de zéro (2,4 s perdues). Gardée comme « effacée » (aucune confiance), au plus 3 de suite ; le code la compense.
+
+Enregistrements réels envoyés par F4GOP : annonce F8AVP complète au 1er passage 21 fois sur 30 départs (6/30 avant ; accrochage le plus lent 3,5 s au lieu de 9,9 s) ; annonce DG2BRT en QSB 9/30 (3/30) ; annonce G6LSB (bout de 16 s) complète ; F6CEE 214,2 s (216,7) ; F4DDK 25/11 136,2 s (142,2) ; F4DDK 7/12 126,2 s (134,7) ; F4DDK 4/12 171 segments (161). Signaux simulés (bruit blanc, deux trajets) : identiques ; bruit seul : aucune fausse détection. Chaque segment garde son contrôle CRC : pas de fausse image possible.
+
 ## Version 2.83 — bouton ÉMISSION comme TxPix (F4GOP)
 
 - Au repos, **ÉMISSION** a la couleur des autres boutons (avant : allumé en couleur d'accent, comme s'il était actif).
