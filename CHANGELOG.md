@@ -1,5 +1,14 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.85 — dépôt FTP plus rapide (F4GOP)
+
+Les images mettaient longtemps à monter sur le serveur FTP. Trois lenteurs côté programme corrigées :
+- **Fin de transfert FTPS** (case « FTPS » cochée) : après le dernier octet, le programme attendait que le serveur confirme la fermeture TLS du canal de données ; certains serveurs ne le font jamais, et l'envoi restait bloqué à 100 % jusqu'au délai de 60 s. L'attente est maintenant limitée à 5 s.
+- **Site web / Digi-Sites** : à chaque image, les 20 (jusqu'à 60) rangs image1 → image2 … étaient renommés à l'aveugle, avec autant de commandes refusées tant que le site n'était pas plein. Le dossier est d'abord listé (une commande) et seules les images présentes sont renommées.
+- Envoi par blocs de 64 ko (8 ko avant) et barre de progression mise à jour 100 fois au plus (avant : à chaque bloc, des centaines de fois pour une grosse image).
+
+Le journal donne maintenant la durée et le débit de chaque dépôt hybride (« Serveur : 1.2 Mo déposés en 14.0 s (88 ko/s), connexion au serveur 0.8 s. ») et la durée de la vérification par le lien public quand elle dépasse 5 s : un débit faible vient de la liaison Internet montante ou du serveur, une connexion lente vient du serveur.
+
 ## Version 2.84 — décodeur EasyPal : accrochage et tenue de la synchro (F4GOP)
 
 Les annonces hybrides EasyPal (entrelacement long, ~10 s) étaient souvent ratées au premier passage et reçues ~10 s après EasyPal. Quatre faiblesses du décodeur hérité de QSSTV corrigées :

@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.84"
+VERSION = "2.85"
 
 
 def _take_profile(argv):
@@ -7925,17 +7925,20 @@ class App(tk.Tk):
                                           cfg.get("dir", ""))
             self.ui(self.log, f"Hybride EasyPal : dépôt de {len(tx.data)} octets "
                               f"({easypal_hybrid.FILES_DIR}/{name}) sur {cfg['host']}…")
-            easypal_hybrid.upload(cfg, name, tx.data, progress=prog)
+            easypal_hybrid.upload(cfg, name, tx.data, progress=prog, log=log)
             # ménage des anciennes images : en tâche de fond, n'attarde pas l'émission
             easypal_hybrid.cleanup_async(cfg, tx.call, keep, log=log)
             self.ui(self.log, "Hybride EasyPal : image déposée.")
             return name, blob
         name = hybrid.remote_name(tx.call, imgfmt.ext_for(tx.fmt), getattr(tx, "filename", ""))
         self.ui(self.log, f"Hybride : dépôt de {len(tx.data)} octets sur {cfg['host']}…")
-        hybrid.upload(cfg, name, tx.data, progress=prog)
+        hybrid.upload(cfg, name, tx.data, progress=prog, log=log)
         # on vérifie que l'image est bien lisible par le lien public AVANT d'émettre
         self.ui(self._tx_phase, "■ Vérification", "upload")
+        t0 = time.monotonic()
         url, base = hybrid.verify_public(cfg, name, tx.data)
+        if time.monotonic() - t0 > 5:                     # 2.85 : la vérification compte aussi dans l'attente
+            self.ui(self.log, f"Hybride : vérification par le lien public {time.monotonic() - t0:.1f} s.")
         if base.rstrip("/") != cfg["url"].rstrip("/"):
             self.ui(self._fix_public_url, base)
         self.ui(self.log, f"Hybride : image en ligne et vérifiée : {url}")

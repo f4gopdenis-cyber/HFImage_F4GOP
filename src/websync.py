@@ -198,7 +198,7 @@ class WebSync:
                             blob, _size = label_image(src, cap)
                         except Exception:
                             continue                              # fichier effacé ou illisible
-                        ftp.storbinary(f"STOR {remote(prefix, len(lst) + 1)}", io.BytesIO(blob))
+                        hybrid._stor(ftp, f"STOR {remote(prefix, len(lst) + 1)}", io.BytesIO(blob))
                         lst.append({"caption": cap, "t": time.time()})
                     if lst:
                         self.state[kind] = lst
@@ -207,16 +207,16 @@ class WebSync:
             if what == "img":
                 prefix, keep = ("image", n) if kind == "rx" else ("TX", TX_KEEP)
                 self._rotate(ftp, prefix, keep)
-                ftp.storbinary(f"STOR {remote(prefix, 1)}", io.BytesIO(data))
+                hybrid._stor(ftp, f"STOR {remote(prefix, 1)}", io.BytesIO(data))
                 lst = self.state.setdefault(kind, [])
                 lst.insert(0, {"caption": caption, "t": time.time()})
                 del lst[keep:]
                 self._save()
             rx, tx = self.state.get("rx", []), self.state.get("tx", [])
             page = _page(cfg.get("call") or "", rx, tx, n).encode("utf-8")
-            ftp.storbinary(f"STOR {PAGE}", io.BytesIO(page))
+            hybrid._stor(ftp, f"STOR {PAGE}", io.BytesIO(page))
             text = "\n".join(e["caption"] for e in rx[:10]) + "\n"
-            ftp.storbinary(f"STOR {LIST}", io.BytesIO(text.encode("utf-8")))
+            hybrid._stor(ftp, f"STOR {LIST}", io.BytesIO(text.encode("utf-8")))
         finally:
             try:
                 ftp.quit()
@@ -232,7 +232,27 @@ class WebSync:
 
     @staticmethod
     def _rotate(ftp, prefix, keep):
-        """image1 -> image2 … (la plus ancienne est effacée)."""
+        """image1 -> image2 … (la plus ancienne est effacée).
+        2.85 : on liste d'abord le dossier (une seule commande) et on ne renomme que les images
+        présentes ; avant, chaque rang était essayé à l'aveugle (jusqu'à 120 commandes refusées
+        par image sur un serveur lent : plusieurs secondes perdues à chaque mise en ligne)."""
+        try:
+            have = {n.rsplit("/", 1)[-1] for n in ftp.nlst()}
+        except Exception:
+            have = None                               # liste impossible : on essaie tous les rangs
+        if have is not None:
+            if remote(prefix, keep) in have:
+                try:
+                    ftp.delete(remote(prefix, keep))
+                except ftplib.all_errors:
+                    pass
+            for i in range(keep - 1, 0, -1):
+                if remote(prefix, i) in have:
+                    try:
+                        ftp.rename(remote(prefix, i), remote(prefix, i + 1))
+                    except ftplib.all_errors:
+                        pass
+            return
         try:
             ftp.delete(remote(prefix, keep))
         except ftplib.all_errors:
