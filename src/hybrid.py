@@ -113,6 +113,36 @@ def public_url(base: str, name: str) -> str:
 
 
 UPLOAD_TIMEOUT = 60       # 2.47 (Keith Woodley) : 20 s coupaient l'envoi d'une image de 1 Mo sur une liaison lente
+BLOCK = 64 * 1024         # 2.85 : blocs de 64 ko (8 ko avant : 8 fois plus d'appels, et d'enregistrements TLS)
+TLS_CLOSE_WAIT = 5        # 2.85 : fin de transfert FTPS, attente maximale de la réponse du serveur
+
+
+def _kb(n):
+    return f"{n / 1024:.0f} ko" if n < 1024 * 1024 else f"{n / (1024 * 1024):.1f} Mo"
+
+
+def _stor(ftp, cmd, fp, blocksize=BLOCK, callback=None):
+    """storbinary de ftplib, sauf la fin de transfert FTPS : ftplib attend sans limite (jusqu'au
+    délai de 60 s) que le serveur confirme la fermeture TLS du canal de données, ce que certains
+    serveurs ne font jamais (envoi qui « traîne » à 100 %). Ici, 5 s au plus, puis on ferme."""
+    if not hasattr(ftp, "transfercmd"):                 # objet de test (ou autre client) : son propre envoi
+        return ftp.storbinary(cmd, fp, blocksize, callback)
+    ftp.voidcmd("TYPE I")
+    with ftp.transfercmd(cmd) as conn:
+        while True:
+            buf = fp.read(blocksize)
+            if not buf:
+                break
+            conn.sendall(buf)
+            if callback:
+                callback(buf)
+        if hasattr(conn, "unwrap"):                     # canal de données chiffré (FTPS)
+            try:
+                conn.settimeout(TLS_CLOSE_WAIT)
+                conn.unwrap()
+            except (OSError, ValueError):
+                pass                                    # notre fermeture TLS est partie : on n'attend plus
+    return ftp.voidresp()
 
 
 def store(cfg, directory, name, data, progress=None, tries=2, log=None):
@@ -120,16 +150,25 @@ def store(cfg, directory, name, data, progress=None, tries=2, log=None):
     dépasse le délai. -> connexion FTP encore ouverte (pour le ménage), à fermer par l'appelant."""
     last = None
     for k in range(tries):
+        t0 = time.monotonic()
         ftp = _ftp_connect(cfg, timeout=UPLOAD_TIMEOUT)
         try:
             _ftp_cd(ftp, directory)
-            sent = [0]
+            t1 = time.monotonic()
+            sent, shown = [0], [-1]
 
             def cb(block):
                 sent[0] += len(block)
-                if progress:
-                    progress(sent[0] / max(1, len(data)))
-            ftp.storbinary(f"STOR {name}", io.BytesIO(data), blocksize=8192, callback=cb)
+                f = sent[0] / max(1, len(data))
+                if progress and (int(f * 100) != shown[0]):  # 2.85 : au plus 100 mises à jour de la barre
+                    shown[0] = int(f * 100)
+                    progress(f)
+            _stor(ftp, f"STOR {name}", io.BytesIO(data), callback=cb)
+            if log:
+                t2 = time.monotonic()
+                rate = len(data) / max(0.001, t2 - t1)
+                log(f"Serveur : {_kb(len(data))} déposés en {t2 - t1:.1f} s ({_kb(rate)}/s), "
+                    f"connexion au serveur {t1 - t0:.1f} s.")
             return ftp
         except ftplib.error_perm as e:                 # refus du serveur : inutile de réessayer
             _close(ftp)
@@ -211,7 +250,7 @@ def test_ftp(cfg):
     ftp = _ftp_connect(cfg)
     try:
         _ftp_cd(ftp, cfg.get("dir"))
-        ftp.storbinary(f"STOR {name}", io.BytesIO(b"HFImage test"))
+        _stor(ftp, f"STOR {name}", io.BytesIO(b"HFImage test"))
         try:
             ftp.delete(name)
         except ftplib.all_errors:

@@ -1264,6 +1264,8 @@ RU = {
     'Sortie : {0}, {1} Hz, {2} voie(s){3}': 'Выход: {0}, {1} Гц, каналов: {2}{3}',
     'HamDRM: hamdrm.dll absente -> ÉCHEC': 'HamDRM: нет hamdrm.dll -> ОШИБКА',
     'Serveur : {0} ancienne(s) image(s) effacée(s) (gardées : {1}).': 'Сервер: удалено старых изображений: {0} (оставлено: {1}).',
+    'Serveur : {0} déposés en {1} s ({2}/s), connexion au serveur {3} s.': 'Сервер: {0} загружено за {1} с ({2}/с), подключение к серверу {3} с.',
+    'Hybride : vérification par le lien public {0} s.': 'Гибрид: проверка по публичной ссылке {0} с.',
     'Serveur : envoi interrompu ({0}), nouvel essai…': 'Сервер: отправка прервана ({0}), повторная попытка…',
     'Serveur : ancienne image {0} non effacée ({1}).': 'Сервер: старое изображение {0} не удалено ({1}).',
     'Serveur : ménage des anciennes images impossible ({0}).': 'Сервер: не удалось удалить старые изображения ({0}).',

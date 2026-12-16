@@ -1256,6 +1256,8 @@ ZH = {
     'Sortie : {0}, {1} Hz, {2} voie(s){3}': '输出：{0}，{1} Hz，{2} 声道{3}',
     'HamDRM: hamdrm.dll absente -> ÉCHEC': 'HamDRM：缺少 hamdrm.dll -> 失败',
     'Serveur : {0} ancienne(s) image(s) effacée(s) (gardées : {1}).': '服务器：已删除 {0} 张旧图像（保留 {1} 张）。',
+    'Serveur : {0} déposés en {1} s ({2}/s), connexion au serveur {3} s.': '服务器：{0} 已上传，用时 {1} 秒（{2}/秒），连接服务器 {3} 秒。',
+    'Hybride : vérification par le lien public {0} s.': '混合：通过公共链接验证 {0} 秒。',
     'Serveur : envoi interrompu ({0}), nouvel essai…': '服务器：上传中断（{0}），正在重试…',
     'Serveur : ancienne image {0} non effacée ({1}).': '服务器：旧图像 {0} 未删除（{1}）。',
     'Serveur : ménage des anciennes images impossible ({0}).': '服务器：无法清理旧图像（{0}）。',
