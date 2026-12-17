@@ -1,5 +1,9 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.88 — LiveCam retiré, retour à la webcam seule (F4GOP)
+
+Le mode LiveCam de la 2.87 ne fonctionnait pas : il est retiré. Le petit bouton caméra (à gauche de « Fréquence ▾ ») ouvre de nouveau directement la photo avec la webcam, comme en 2.86 ; les entrées « Ouvrir LiveCam » et « Emplacement de LiveCam… » disparaissent du menu Images et du clic droit de l'image TX.
+
 ## Version 2.87 — ouvrir LiveCam et prendre une photo (F4GOP)
 
 Pour ceux qui ont le programme **LiveCam**, deux nouvelles entrées dans le menu **Images** :
