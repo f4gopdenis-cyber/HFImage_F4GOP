@@ -490,6 +490,7 @@ class TxEditor:
             # 2.86 (G4OAX) : choisir une partie de l'image, la copier ou la reprendre comme image à émettre
             m.add_command(label=tr("Sélectionner une partie (copier / émettre)…"), command=a.crop_tx_image)
             m.add_command(label=tr("Photo avec la webcam…"), command=a.open_webcam)      # 2.78
+            m.add_command(label=tr("Ouvrir LiveCam"), command=a.open_livecam)            # 2.87
             # 2.74 (VK6NJP) : sur le site web sans émettre
             m.add_command(label=tr("Mettre en ligne (site web, sans émettre)"), command=a.web_upload_tx)
         if self.view.zoom > 1.0:

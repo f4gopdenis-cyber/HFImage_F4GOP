@@ -2198,6 +2198,18 @@ T = [
     ('Image : {0}×{1} pixels — aucune sélection', 'Picture: {0}×{1} pixels — nothing selected', 'Bild: {0}×{1} Pixel — keine Auswahl', 'Imagen: {0}×{1} píxeles — sin selección', 'Immagine: {0}×{1} pixel — nessuna selezione'),
     ('Sélection reprise comme image à émettre :', 'Selection taken as the picture to transmit:', 'Auswahl als zu sendendes Bild übernommen:', 'Selección tomada como imagen a transmitir:', 'Selezione presa come immagine da trasmettere:'),
     ('Sélection enregistrée :', 'Selection saved:', 'Auswahl gespeichert:', 'Selección guardada:', 'Selezione salvata:'),
+    ('Ouvrir LiveCam', 'Open LiveCam', 'LiveCam öffnen', 'Abrir LiveCam', 'Apri LiveCam'),
+    ('Emplacement de LiveCam…', 'LiveCam location…', 'Speicherort von LiveCam…', 'Ubicación de LiveCam…', 'Percorso di LiveCam…'),
+    ("LiveCam n'a pas été trouvé sur cet ordinateur.", 'LiveCam was not found on this computer.', 'LiveCam wurde auf diesem Computer nicht gefunden.', 'LiveCam no se encontró en este ordenador.', 'LiveCam non è stato trovato su questo computer.'),
+    ('Indiquer où il est installé ?', 'Show where it is installed?', 'Angeben, wo es installiert ist?', '¿Indicar dónde está instalado?', 'Indicare dove è installato?'),
+    ('Programme LiveCam', 'LiveCam program', 'LiveCam-Programm', 'Programa LiveCam', 'Programma LiveCam'),
+    ('Programmes', 'Programs', 'Programme', 'Programas', 'Programmi'),
+    ('LiveCam lancé : {0}', 'LiveCam started: {0}', 'LiveCam gestartet: {0}', 'LiveCam iniciado: {0}', 'LiveCam avviato: {0}'),
+    ('HFImage — LiveCam', 'HFImage — LiveCam', 'HFImage — LiveCam', 'HFImage — LiveCam', 'HFImage — LiveCam'),
+    ("La photo va dans l'onglet TX ; elle est aussi enregistrée dans le dossier LiveCam.", 'The photo goes to the TX tab; it is also saved in the LiveCam folder.', 'Das Foto kommt in den TX-Reiter; es wird auch im Ordner LiveCam gespeichert.', 'La foto va a la pestaña TX; también se guarda en la carpeta LiveCam.', 'La foto va nella scheda TX; è salvata anche nella cartella LiveCam.'),
+    ('Photo de LiveCam : {0}', 'LiveCam photo: {0}', 'LiveCam-Foto: {0}', 'Foto de LiveCam: {0}', 'Foto di LiveCam: {0}'),
+    ('Webcam normale', 'Normal webcam', 'Normale Webcam', 'Webcam normal', 'Webcam normale'),
+    ('Photo avec la webcam (ou LiveCam)', 'Photo with the webcam (or LiveCam)', 'Foto mit der Webcam (oder LiveCam)', 'Foto con la webcam (o LiveCam)', 'Foto con la webcam (o LiveCam)'),
 ]
 
 _lang = "fr"
