@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.90 — connexion FTP ouverte plus tôt, durées détaillées (F4GOP)
+
+Journal 2.89 de F4GOP : « connexion au serveur 12.0 s » : la connexion ouverte d'avance n'était lancée qu'à la préparation de l'image, et sur qsl.net l'ouverture seule prend 9 à 12 s (le serveur n'a pas d'IPv6 : ce n'est pas un problème d'adresse). Si on clique sur Émission juste après avoir choisi l'image, le dépôt attendait la fin de cette ouverture.
+- La connexion s'ouvre maintenant **dès le démarrage** du programme quand le mode hybride est coché, quand on le coche, et à chaque image préparée. Elle reste ouverte **30 minutes** (10 avant) sans dépôt.
+- Le journal dit si la connexion d'avance a servi (« connexion ouverte d'avance (attente 0.0 s) ») et, sinon, détaille le temps d'ouverture : accueil du serveur, identification, dossier. Il note aussi l'ouverture d'avance elle-même et, une seule fois, son échec.
+- Rappel 2.89 : la vérification par le lien public se fait encore avant l'émission la première fois (après mise à jour ou changement de réglages) ; les fois suivantes, elle se fait pendant l'annonce.
+
 ## Version 2.89 — dépôt hybride presque immédiat (F4GOP)
 
 Journal de F4GOP sur qsl.net : image de 137 ko déposée en 1 s, mais 9,3 s pour ouvrir la session FTP et 15 s pour la vérification par le lien public, soit 25 s d'attente avant l'annonce.

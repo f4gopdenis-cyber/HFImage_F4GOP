@@ -156,9 +156,9 @@ def upload(cfg, name: str, data: bytes, progress=None, keep=0, call=None, log=No
         hybrid.park(cfg, _files_path(cfg.get("dir")), ftp)     # 2.89 : gardée ouverte pour l'image suivante
 
 
-def warm_up(cfg):
+def warm_up(cfg, log=None):
     """2.89 : connexion FTP ouverte d'avance pour le prochain dépôt (voir hybrid.warm_up)."""
-    return hybrid.warm_up(cfg, _files_path(cfg.get("dir")))
+    return hybrid.warm_up(cfg, _files_path(cfg.get("dir")), log=log)
 
 
 class _TooBig(Exception):

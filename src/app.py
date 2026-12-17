@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.89"
+VERSION = "2.90"
 
 
 def _take_profile(argv):
@@ -2560,6 +2560,8 @@ class App(tk.Tk):
         r2.pack(fill="x", pady=(4, 0))
         self.v_prev = tk.BooleanVar(value=bool(self.conf.get("preview", True)))
         self.v_hyb = tk.BooleanVar(value=bool(self.conf.get("hyb_on")))
+        self.v_hyb.trace_add("write", self._hyb_warm)          # 2.90 : connexion FTP ouverte d'avance
+        self.after(3000, self._hyb_warm)
         self.v_cwid = tk.BooleanVar(value=bool(self.conf.get("cwid")))
         self.v_txtinc = tk.BooleanVar(value=False)
         ttk.Checkbutton(r2, text="Aperçu rapide d'abord (> 2 min)", variable=self.v_prev,
@@ -5365,6 +5367,21 @@ class App(tk.Tk):
         if p:
             self.v_folder.set(p)
 
+    def _hyb_warm(self, *_a):
+        """2.90 : connexion FTP du mode hybride ouverte d'avance (au démarrage, en cochant Hybride, à
+        chaque image préparée) : sur qsl.net, l'ouverture seule prend 9 à 12 s."""
+        try:
+            if not self.v_hyb.get():
+                return
+            cfg = self._hyb_cfg()
+            log = lambda m: self.ui(self.log, m)
+            if self.v_mode.get() == engine.DRM_MODE:
+                easypal_hybrid.warm_up(cfg, log=log)
+            else:
+                hybrid.warm_up(cfg, cfg.get("dir"), log=log)
+        except Exception:
+            pass
+
     def _hyb_cfg(self):
         return {"host": self.v_hhost.get().strip(), "port": int(self.v_hport.get() or 21),
                 "user": self.v_huser.get().strip(), "password": self.v_hpass.get(),
@@ -7707,11 +7724,7 @@ class App(tk.Tk):
             self.tx = HybridJob(data, fmt, call)
             self.tx.key = key
         self.tx.drm = bool(drm_hyb)
-        try:                    # 2.89 : connexion FTP ouverte d'avance, le dépôt partira tout de suite
-            wcfg = self._hyb_cfg()
-            easypal_hybrid.warm_up(wcfg) if drm_hyb else hybrid.warm_up(wcfg, wcfg.get("dir"))
-        except Exception:
-            pass
+        self._hyb_warm()       # 2.89 : connexion FTP ouverte d'avance, le dépôt partira tout de suite
         if anim:
             self.lb_cmp.set_animation(*imgfmt.gif_frames(data))
             n, secs = imgfmt.gif_info(data)
