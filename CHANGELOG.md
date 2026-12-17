@@ -6,6 +6,10 @@ Journal de F4GOP sur qsl.net : image de 137 ko déposée en 1 s, mais 9,3 s pour
 - **Connexion FTP ouverte d'avance** : dès que l'image hybride est prête, la connexion au serveur (identification et dossier) s'ouvre en tâche de fond. Elle reste ouverte 10 minutes après un dépôt (NOOP toutes les 30 s) : les images suivantes partent tout de suite. Si elle a été coupée entre-temps, une nouvelle connexion est ouverte comme avant.
 - **Vérification par le lien public pendant l'annonce** : la première fois (ou après un changement de serveur, de dossier ou de lien), l'image est toujours vérifiée avant d'émettre. Ensuite, la vérification se fait pendant l'annonce radio ; en cas d'échec, le journal l'indique et la vérification redevient préalable pour l'émission suivante.
 
+## Version 2.88 — LiveCam retiré, retour à la webcam seule (F4GOP)
+
+Le mode LiveCam de la 2.87 ne fonctionnait pas : il est retiré. Le petit bouton caméra (à gauche de « Fréquence ▾ ») ouvre de nouveau directement la photo avec la webcam, comme en 2.86 ; les entrées « Ouvrir LiveCam » et « Emplacement de LiveCam… » disparaissent du menu Images et du clic droit de l'image TX.
+
 ## Version 2.87 — ouvrir LiveCam et prendre une photo (F4GOP)
 
 Pour ceux qui ont le programme **LiveCam**, deux nouvelles entrées dans le menu **Images** :
