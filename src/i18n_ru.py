@@ -1266,6 +1266,7 @@ RU = {
     'Serveur : {0} ancienne(s) image(s) effacée(s) (gardées : {1}).': 'Сервер: удалено старых изображений: {0} (оставлено: {1}).',
     'Serveur : {0} déposés en {1} s ({2}/s), connexion au serveur {3} s.': 'Сервер: {0} загружено за {1} с ({2}/с), подключение к серверу {3} с.',
     'Hybride : vérification par le lien public {0} s.': 'Гибрид: проверка по публичной ссылке {0} с.',
+    'Hybride : ATTENTION, image introuvable par le lien public ({0})': 'Гибрид: ВНИМАНИЕ, изображение не найдено по публичной ссылке ({0})',
     'Serveur : envoi interrompu ({0}), nouvel essai…': 'Сервер: отправка прервана ({0}), повторная попытка…',
     'Serveur : ancienne image {0} non effacée ({1}).': 'Сервер: старое изображение {0} не удалено ({1}).',
     'Serveur : ménage des anciennes images impossible ({0}).': 'Сервер: не удалось удалить старые изображения ({0}).',

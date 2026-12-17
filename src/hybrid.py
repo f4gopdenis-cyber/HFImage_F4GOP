@@ -12,6 +12,7 @@ import re
 import ipaddress
 import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -151,9 +152,13 @@ def store(cfg, directory, name, data, progress=None, tries=2, log=None):
     last = None
     for k in range(tries):
         t0 = time.monotonic()
-        ftp = _ftp_connect(cfg, timeout=UPLOAD_TIMEOUT)
+        ftp = _take(cfg, directory) if k == 0 else None     # 2.89 : connexion ouverte d'avance
+        ready = ftp is not None
+        if ftp is None:
+            ftp = _ftp_connect(cfg, timeout=UPLOAD_TIMEOUT)
         try:
-            _ftp_cd(ftp, directory)
+            if not ready:
+                _ftp_cd(ftp, directory)
             t1 = time.monotonic()
             sent, shown = [0], [-1]
 
@@ -228,6 +233,147 @@ def _ftp_cd(ftp, directory):
         except ftplib.error_perm:
             ftp.mkd(part)
             ftp.cwd(part)
+
+
+# ---------------------------------------------------------------- connexion gardée prête
+# 2.89 (F4GOP) : sur certains serveurs (ftp.qsl.net), ouvrir la session FTP prend ~9 s (connexion,
+# identification, dossier) alors que l'image elle-même part en 1 s. La connexion est donc ouverte
+# d'avance, en tâche de fond, dès que l'image hybride est prête, puis gardée ouverte quelques minutes
+# après l'envoi (NOOP toutes les 30 s) : l'image suivante part tout de suite.
+KEEP_WARM = 600           # s : connexion inutilisée fermée au bout de 10 min
+NOOP_EVERY = 30
+_pool = {}                # clé -> [ftp, dernier usage]
+_busy = set()             # clés en cours d'ouverture ou de vérification
+_cv = threading.Condition()
+_keeper = [None]
+
+
+def _pool_key(cfg, directory):
+    return (cfg.get("host", "").strip().lower(), int(cfg.get("port") or 21), cfg.get("user", ""),
+            cfg.get("password", ""), bool(cfg.get("tls")), (directory or "").strip().strip("/"))
+
+
+def warm_up(cfg, directory):
+    """Ouvre d'avance (en tâche de fond) la connexion FTP du prochain dépôt. Sans effet si elle
+    est déjà ouverte ou en cours d'ouverture, ou si le serveur n'est pas réglé."""
+    if not (cfg.get("host") or "").strip() or int(cfg.get("port") or 21) == 22:
+        return None
+    key = _pool_key(cfg, directory)
+    with _cv:
+        if key in _pool or key in _busy:
+            return None
+        _busy.add(key)
+
+    def run():
+        ftp = None
+        try:
+            ftp = _ftp_connect(cfg, timeout=UPLOAD_TIMEOUT)
+            _ftp_cd(ftp, directory)
+        except Exception:
+            if ftp is not None:
+                _close(ftp)
+            ftp = None
+        with _cv:
+            _busy.discard(key)
+            if ftp is not None:
+                old = _pool.pop(key, None)
+                _pool[key] = [ftp, time.monotonic()]
+            else:
+                old = None
+            _cv.notify_all()
+        if old:
+            _close(old[0])
+        if ftp is not None:
+            _start_keeper()
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return t
+
+
+def _alive(ftp):
+    """NOOP avec un délai court : une connexion coupée en silence (box, pare-feu) ne bloque pas."""
+    sock = getattr(ftp, "sock", None)
+    old = sock.gettimeout() if sock is not None else None
+    try:
+        if sock is not None:
+            sock.settimeout(5)
+        ftp.voidcmd("NOOP")
+        return True
+    except Exception:
+        return False
+    finally:
+        try:
+            if sock is not None:
+                sock.settimeout(old)
+        except Exception:
+            pass
+
+
+def _take(cfg, directory, wait=UPLOAD_TIMEOUT):
+    """Connexion prête (déjà dans le dossier) ou None. Attend celle qui est en cours d'ouverture."""
+    key = _pool_key(cfg, directory)
+    end = time.monotonic() + wait
+    with _cv:
+        while key in _busy and time.monotonic() < end:
+            _cv.wait(max(0.05, end - time.monotonic()))
+        item = _pool.pop(key, None)
+    if item is None:
+        return None
+    if _alive(item[0]):
+        return item[0]
+    _close(item[0])
+    return None
+
+
+def park(cfg, directory, ftp):
+    """Après un dépôt : la connexion reste ouverte pour l'image suivante (sinon fermée)."""
+    key = _pool_key(cfg, directory)
+    with _cv:
+        old = _pool.pop(key, None)
+        _pool[key] = [ftp, time.monotonic()]
+    if old and old[0] is not ftp:
+        _close(old[0])
+    _start_keeper()
+
+
+def close_all():
+    with _cv:
+        items = list(_pool.values())
+        _pool.clear()
+    for ftp, _t in items:
+        _close(ftp)
+
+
+def _start_keeper():
+    with _cv:
+        if _keeper[0] is not None and _keeper[0].is_alive():
+            return
+        _keeper[0] = threading.Thread(target=_keep_loop, daemon=True)
+        _keeper[0].start()
+
+
+def _keep_loop():
+    while True:
+        time.sleep(NOOP_EVERY)
+        with _cv:
+            items = list(_pool.items())
+            for key, _item in items:
+                _pool.pop(key, None)
+                _busy.add(key)
+        for key, (ftp, last) in items:
+            keep = time.monotonic() - last < KEEP_WARM and _alive(ftp)
+            with _cv:
+                _busy.discard(key)
+                if keep and key not in _pool:
+                    _pool[key] = [ftp, last]
+                    ftp = None
+                _cv.notify_all()
+            if ftp is not None:
+                _close(ftp)
+        with _cv:
+            if not _pool and not _busy:
+                _keeper[0] = None
+                return
 
 
 def has_public_url(cfg):
@@ -337,7 +483,7 @@ def upload(cfg, name: str, data: bytes, progress=None, keep=0, call=None, log=No
         if keep and call:
             prune(ftp, mine_pattern(call), keep, log=log)
     finally:
-        _close(ftp)
+        park(cfg, cfg.get("dir"), ftp)                 # 2.89 : gardée ouverte pour l'image suivante
     return public_url(cfg["url"], name)
 
 
