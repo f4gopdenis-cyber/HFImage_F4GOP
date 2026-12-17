@@ -42,14 +42,11 @@ def _open(cv2, idx):
 
 
 class WebcamWindow(tk.Toplevel):
-    def __init__(self, app, cv2, photo_dir, source=None):
+    def __init__(self, app, cv2, photo_dir):
         super().__init__(app)
         self.app, self.cv2, self.photo_dir = app, cv2, photo_dir
         self.conf = app.conf
-        # 2.87 : source="livecam" -> même fenêtre, pour la caméra de LiveCam (caméra choisie gardée à part)
-        self.source = source
-        self.k_idx = "livecam_cam_index" if source == "livecam" else "cam_index"
-        self.title(tr("HFImage — LiveCam") if source == "livecam" else tr("HFImage — Webcam"))
+        self.title(tr("HFImage — Webcam"))
         self.transient(app)
         self.resizable(False, False)
         self.cams = []
@@ -89,9 +86,7 @@ class WebcamWindow(tk.Toplevel):
         opt.pack(fill="x")
         self.v_count = tk.BooleanVar(value=bool(self.conf.get("cam_count", True)))
         ttk.Checkbutton(opt, text=tr("Compte à rebours 3 s"), variable=self.v_count).pack(side="left")
-        ttk.Label(opt, text=tr("La photo va dans l'onglet TX ; elle est aussi enregistrée dans le dossier LiveCam.")
-                  if source == "livecam" else
-                  tr("La photo va dans l'onglet TX ; elle est aussi enregistrée dans le dossier Webcam."),
+        ttk.Label(opt, text=tr("La photo va dans l'onglet TX ; elle est aussi enregistrée dans le dossier Webcam."),
                   foreground="#666").pack(side="right")
 
         bt = ttk.Frame(self, padding=(10, 6, 10, 10))
@@ -157,7 +152,7 @@ class WebcamWindow(tk.Toplevel):
         self.cams = found
         names = [tr("Caméra {0}").format(n + 1) for n in range(len(found))]
         self.cb_cam.configure(values=names)
-        last = int(self.conf.get(self.k_idx, found[-1] if self.source == "livecam" else 0))
+        last = int(self.conf.get("cam_index", 0))
         self.v_cam.set(names[found.index(last)] if last in found else names[0])
         self._restart()
 
@@ -179,7 +174,7 @@ class WebcamWindow(tk.Toplevel):
         self._stop()
         idx = self._cam_index()
         w, h = RESOLUTIONS.get(self.v_res.get(), (1280, 720))
-        self.conf[self.k_idx] = idx
+        self.conf["cam_index"] = idx
         self.conf["cam_res"] = self.v_res.get()
         self.still = None
         self._show_buttons(False)
@@ -308,8 +303,7 @@ class WebcamWindow(tk.Toplevel):
         if self.still is None:
             return
         os.makedirs(self.photo_dir, exist_ok=True)
-        p = os.path.join(self.photo_dir, time.strftime(("livecam" if self.source == "livecam" else "webcam") +
-                                                       "_%Y%m%d_%H%M%S.jpg"))
+        p = os.path.join(self.photo_dir, time.strftime("webcam_%Y%m%d_%H%M%S.jpg"))
         try:
             self.still.save(p, "JPEG", quality=92)
         except OSError as e:
@@ -322,10 +316,7 @@ class WebcamWindow(tk.Toplevel):
             app.show_tab("tx")
         except Exception:
             pass
-        if self.source == "livecam":
-            app.log(tr("Photo de LiveCam : {0}").format(os.path.basename(p)))
-        else:
-            app.log(tr("Photo de la webcam : {0}").format(os.path.basename(p)))
+        app.log(tr("Photo de la webcam : {0}").format(os.path.basename(p)))
 
     def close(self):
         self._stop()
