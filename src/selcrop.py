@@ -286,19 +286,24 @@ class CropWindow(tk.Toplevel):
         dw, dh = max(1, int(w * s)), max(1, int(h * s))
         key = (dw, dh)
         if getattr(self, "_ph_key", None) != key:
-            show = self.img if self.img.mode in ("RGB", "L") else self.img.convert("RGBA")
-            self._ph = ImageTk.PhotoImage(show.resize((dw, dh), Image.LANCZOS if s < 1 else Image.NEAREST))
+            show = self.img.convert("RGBA")
+            bg = Image.new("RGBA", show.size, (32, 32, 32, 255))          # transparence sur fond gris
+            show = Image.alpha_composite(bg, show).convert("RGB")
+            self._disp = show.resize((dw, dh), Image.LANCZOS if s < 1 else Image.NEAREST)
+            self._ph = ImageTk.PhotoImage(self._disp)
+            # hors sélection : image assombrie (calculée ici : le « stipple » de Tk ne marche pas partout)
+            self._ph_dark = ImageTk.PhotoImage(self._disp.point(lambda v: v * 2 // 5))
             self._ph_key = key
         self.scale, self.ox, self.oy = s, (cw - dw) // 2, (ch - dh) // 2
         cv.delete("all")
-        cv.create_image(self.ox, self.oy, image=self._ph, anchor="nw")
+        cv.create_image(self.ox, self.oy, image=self._ph_dark if self.rect else self._ph, anchor="nw")
         if self.rect:
+            r0, r1 = [v * s for v in self.rect[:2]], [v * s for v in self.rect[2:]]
+            bx = (int(r0[0]), int(r0[1]), max(int(r0[0]) + 1, int(round(r1[0]))), max(int(r0[1]) + 1, int(round(r1[1]))))
+            self._ph_sel = ImageTk.PhotoImage(self._disp.crop(bx))
+            cv.create_image(self.ox + bx[0], self.oy + bx[1], image=self._ph_sel, anchor="nw")
             x0, y0, x1, y1 = [v * s for v in self.rect]
             x0, x1, y0, y1 = x0 + self.ox, x1 + self.ox, y0 + self.oy, y1 + self.oy
-            L, T, R, B = self.ox, self.oy, self.ox + dw, self.oy + dh
-            for box in ((L, T, R, y0), (L, y1, R, B), (L, y0, x0, y1), (x1, y0, R, y1)):   # hors sélection voilé
-                if box[2] > box[0] and box[3] > box[1]:
-                    cv.create_rectangle(*box, fill="black", stipple="gray50", outline="")
             cv.create_rectangle(x0, y0, x1, y1, outline="white", width=1)
             cv.create_rectangle(x0, y0, x1, y1, outline="black", dash=(4, 4), width=1)
             mx, my = (x0 + x1) / 2, (y0 + y1) / 2
