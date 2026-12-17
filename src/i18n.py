@@ -2182,6 +2182,22 @@ T = [
     ('■ EN ÉMISSION', '■ ON AIR', '■ SENDEN', '■ EN EMISIÓN', '■ IN TRASMISSIONE'),
     ('■ Fréquence occupée', '■ Frequency busy', '■ Frequenz belegt', '■ Frecuencia ocupada', '■ Frequenza occupata'),
     ('■ Occupée', '■ Busy', '■ Belegt', '■ Ocupada', '■ Occupata'),
+    # 2.86 (G4OAX) : outil de sélection sur une image
+    ('Sélectionner une partie (copier / émettre)…', 'Select part of the picture (copy / transmit)…', 'Teil des Bildes auswählen (kopieren / senden)…', 'Seleccionar una parte (copiar / transmitir)…', 'Seleziona una parte (copia / trasmetti)…'),
+    ("Sélectionner une partie de l'image", 'Select part of the picture', 'Teil des Bildes auswählen', 'Seleccionar una parte de la imagen', "Seleziona una parte dell'immagine"),
+    ("Tracez un rectangle sur l'image avec la souris.", 'Draw a rectangle on the picture with the mouse.', 'Ziehen Sie mit der Maus ein Rechteck auf dem Bild.', 'Trace un rectángulo sobre la imagen con el ratón.', "Tracciate un rettangolo sull'immagine con il mouse."),
+    ('Proportions :', 'Aspect ratio:', 'Seitenverhältnis:', 'Proporciones:', 'Proporzioni:'),
+    ('Libre', 'Free', 'Frei', 'Libre', 'Libera'),
+    ('3:4 (portrait)', '3:4 (portrait)', '3:4 (Hochformat)', '3:4 (vertical)', '3:4 (verticale)'),
+    ('9:16 (portrait)', '9:16 (portrait)', '9:16 (Hochformat)', '9:16 (vertical)', '9:16 (verticale)'),
+    ('Émettre la sélection (onglet TX)', 'Transmit the selection (TX tab)', 'Auswahl senden (TX-Reiter)', 'Transmitir la selección (pestaña TX)', 'Trasmetti la selezione (scheda TX)'),
+    ('Enregistrer la sélection…', 'Save the selection…', 'Auswahl speichern…', 'Guardar la selección…', 'Salva la selezione…'),
+    ('Copier la sélection', 'Copy the selection', 'Auswahl kopieren', 'Copiar la selección', 'Copia la selezione'),
+    ("Toute l'image", 'Whole picture', 'Ganzes Bild', 'Toda la imagen', "Tutta l'immagine"),
+    ('Sélection : {0}×{1} pixels (à partir de {2}, {3})', 'Selection: {0}×{1} pixels (from {2}, {3})', 'Auswahl: {0}×{1} Pixel (ab {2}, {3})', 'Selección: {0}×{1} píxeles (desde {2}, {3})', 'Selezione: {0}×{1} pixel (da {2}, {3})'),
+    ('Image : {0}×{1} pixels — aucune sélection', 'Picture: {0}×{1} pixels — nothing selected', 'Bild: {0}×{1} Pixel — keine Auswahl', 'Imagen: {0}×{1} píxeles — sin selección', 'Immagine: {0}×{1} pixel — nessuna selezione'),
+    ('Sélection reprise comme image à émettre :', 'Selection taken as the picture to transmit:', 'Auswahl als zu sendendes Bild übernommen:', 'Selección tomada como imagen a transmitir:', 'Selezione presa come immagine da trasmettere:'),
+    ('Sélection enregistrée :', 'Selection saved:', 'Auswahl gespeichert:', 'Selección guardada:', 'Selezione salvata:'),
 ]
 
 _lang = "fr"

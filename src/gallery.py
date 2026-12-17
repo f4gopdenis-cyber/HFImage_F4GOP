@@ -485,6 +485,8 @@ class GalleryView(tk.Frame):
         m.add_command(label=self.tr("Afficher dans l'onglet RX"), command=lambda: self.app.gallery_show(e))
         m.add_command(label=self.tr("Ouvrir en plein format"), command=lambda: self._full(e))
         m.add_command(label=self.tr("Copier l'image"), command=lambda: self.app.gallery_copy(e))
+        m.add_command(label=self.tr("Sélectionner une partie (copier / émettre)…"),     # 2.86 (G4OAX)
+                      command=lambda: self.app.gallery_crop(e))
         m.add_command(label=self.tr("Renvoyer cette image (onglet TX)"), command=lambda: self.app.gallery_to_tx(e))
         if e.get("dir") == "rx":
             m.add_command(label=self.tr("Répondre avec cette image (incrustée dans mon image TX)"),

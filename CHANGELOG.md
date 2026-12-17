@@ -1,5 +1,14 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.86 — outil de sélection sur une image (demande de Bill G4OAX)
+
+Nouvelle entrée **« Sélectionner une partie (copier / émettre)… »** dans le clic droit de l'image RX, de l'image TX, du mode réduit et de la galerie. Elle ouvre l'image dans une fenêtre où l'on trace un rectangle à la souris :
+- glisser hors du cadre : nouvelle sélection ; glisser dedans : la déplacer ; poignées (coins, bords) : la redimensionner ; flèches : déplacer d'un pixel (Maj : 10) ; Ctrl+A : toute l'image ;
+- **Proportions** au choix : libre, 1:1, 4:3, 3:2, 16:9, 3:4 ou 9:16 (portrait) ; la taille de la sélection en pixels est affichée ;
+- **Copier la sélection** (Ctrl+C) dans le presse-papiers, pour la coller dans Teams, un e-mail… ;
+- **Enregistrer la sélection…** en PNG ou JPEG ;
+- **Émettre la sélection (onglet TX)** : la partie choisie devient l'image à émettre (fichier PNG dans le dossier « sélections » des images). Sur l'image TX, la sélection porte sur l'image ouverte, sans les bulles ni les logos, qui restent modifiables à part.
+
 ## Version 2.85 — dépôt FTP plus rapide (F4GOP)
 
 Les images mettaient longtemps à monter sur le serveur FTP. Trois lenteurs côté programme corrigées :
