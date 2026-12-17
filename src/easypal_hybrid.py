@@ -153,10 +153,12 @@ def upload(cfg, name: str, data: bytes, progress=None, keep=0, call=None, log=No
         if keep and call:
             hybrid.prune(ftp, mine_pattern(call), keep, order=_order_for(call), log=log)
     finally:
-        try:
-            ftp.quit()
-        except Exception:
-            ftp.close()
+        hybrid.park(cfg, _files_path(cfg.get("dir")), ftp)     # 2.89 : gardée ouverte pour l'image suivante
+
+
+def warm_up(cfg):
+    """2.89 : connexion FTP ouverte d'avance pour le prochain dépôt (voir hybrid.warm_up)."""
+    return hybrid.warm_up(cfg, _files_path(cfg.get("dir")))
 
 
 class _TooBig(Exception):

@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.87"
+VERSION = "2.89"
 
 
 def _take_profile(argv):
@@ -7766,6 +7766,11 @@ class App(tk.Tk):
             self.tx = HybridJob(data, fmt, call)
             self.tx.key = key
         self.tx.drm = bool(drm_hyb)
+        try:                    # 2.89 : connexion FTP ouverte d'avance, le dépôt partira tout de suite
+            wcfg = self._hyb_cfg()
+            easypal_hybrid.warm_up(wcfg) if drm_hyb else hybrid.warm_up(wcfg, wcfg.get("dir"))
+        except Exception:
+            pass
         if anim:
             self.lb_cmp.set_animation(*imgfmt.gif_frames(data))
             n, secs = imgfmt.gif_info(data)
@@ -8064,6 +8069,23 @@ class App(tk.Tk):
         name = hybrid.remote_name(tx.call, imgfmt.ext_for(tx.fmt), getattr(tx, "filename", ""))
         self.ui(self.log, f"Hybride : dépôt de {len(tx.data)} octets sur {cfg['host']}…")
         hybrid.upload(cfg, name, tx.data, progress=prog, log=log)
+        sig = "|".join((cfg["host"].strip().lower(), (cfg.get("dir") or "").strip("/"), cfg["url"].strip()))
+        if self.conf.get("hyb_verified") == sig:
+            # 2.89 (F4GOP) : lien public déjà vérifié avec ce serveur et ce dossier : la vérification
+            # (15 s sur qsl.net) se fait pendant l'annonce radio, qui dure bien plus longtemps que le
+            # temps qu'il faut aux autres stations pour commencer à télécharger
+            data, url = tx.data, hybrid.public_url(cfg["url"], name)
+
+            def check():
+                try:
+                    hybrid.verify_public(cfg, name, data)
+                    self.ui(self.log, f"Hybride : image en ligne et vérifiée : {url}")
+                except Exception as e:
+                    self.conf.pop("hyb_verified", None)       # prochaine fois : vérification avant l'émission
+                    self.ui(self.log, f"Hybride : ATTENTION, image introuvable par le lien public ({e})")
+            threading.Thread(target=check, daemon=True).start()
+            hybrid.cleanup_async(cfg, cfg.get("dir"), hybrid.mine_pattern(tx.call), keep, log=log)
+            return url
         # on vérifie que l'image est bien lisible par le lien public AVANT d'émettre
         self.ui(self._tx_phase, "■ Vérification", "upload")
         t0 = time.monotonic()
@@ -8073,6 +8095,8 @@ class App(tk.Tk):
         if base.rstrip("/") != cfg["url"].rstrip("/"):
             self.ui(self._fix_public_url, base)
         self.ui(self.log, f"Hybride : image en ligne et vérifiée : {url}")
+        if base.rstrip("/") == cfg["url"].rstrip("/"):
+            self.conf["hyb_verified"] = sig
         hybrid.cleanup_async(cfg, cfg.get("dir"), hybrid.mine_pattern(tx.call), keep, log=log)
         return url
 
