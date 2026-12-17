@@ -74,5 +74,43 @@ class Rapide(unittest.TestCase):
         self.assertEqual(len(ftp.cmds), 5)
 
 
+class Decalage(unittest.TestCase):
+    """2.91 : « 503 RNFR required first » (qsl.net) : délai dépassé pendant le décalage des images."""
+
+    def test_delai_depasse_nouvelle_connexion(self):
+        import tempfile
+        from unittest import mock
+        from PIL import Image
+
+        class Lent(Ftp):
+            def rename(self, a, b):
+                raise TimeoutError("timed out")
+
+            def cwd(self, d):
+                pass
+
+            def storbinary(self, cmd, f, *a, **k):
+                self.cmds.append(cmd)
+
+            def quit(self):
+                pass
+
+        first, fresh = Lent(["image1", "image2"]), Ftp()
+        fresh.cwd = lambda d: None
+        fresh.storbinary = lambda cmd, f, *a, **k: fresh.cmds.append(cmd)
+        fresh.quit = lambda: None
+        conns = iter([first, fresh])
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "i.png")
+            Image.new("RGB", (40, 30)).save(p)
+            logs = []
+            w = websync.WebSync(os.path.join(d, "s.json"), log=logs.append)
+            with mock.patch.object(websync.hybrid, "_ftp_connect", lambda cfg, timeout=20: next(conns)):
+                w._do("img", {"count": 20, "call": "F4GOP"}, "rx", p, "F4GOP test")
+        self.assertIn("STOR image1", fresh.cmds)                   # image envoyée sur la connexion neuve
+        self.assertTrue(any("nouvelle connexion" in m for m in logs))
+        self.assertIn("mise en ligne", logs[-1])
+
+
 if __name__ == "__main__":
     unittest.main()

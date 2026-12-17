@@ -1,5 +1,11 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.91 — site web : « 503 RNFR required first » sur qsl.net (F4GOP)
+
+Les images ne montaient plus sur le site (qsl.net) : « Site web : envoi impossible (503 RNFR required first.) ». Pendant le décalage des images (image1 → image2 …), une commande sans réponse à temps (serveur lent) était ignorée, mais sa réponse arrivait ensuite et décalait toutes les suivantes : le serveur recevait un renommage incomplet et l'envoi de l'image échouait.
+- Un refus normal du serveur (image absente à un rang) est toujours ignoré ; toute autre erreur pendant le décalage ferme la connexion et en ouvre une neuve avant d'envoyer l'image (noté dans le journal).
+- Délai de réponse du site web porté à 60 s (20 s avant), comme pour le mode hybride.
+
 ## Version 2.90 — connexion FTP ouverte plus tôt, durées détaillées (F4GOP)
 
 Journal 2.89 de F4GOP : « connexion au serveur 12.0 s » : la connexion ouverte d'avance n'était lancée qu'à la préparation de l'image, et sur qsl.net l'ouverture seule prend 9 à 12 s (le serveur n'a pas d'IPv6 : ce n'est pas un problème d'adresse). Si on clique sur Émission juste après avoir choisi l'image, le dépôt attendait la fin de cette ouverture.

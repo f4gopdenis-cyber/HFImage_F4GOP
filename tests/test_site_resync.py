@@ -35,7 +35,7 @@ class Resync(unittest.TestCase):
             ftp = Ftp()
             logs = []
             w = websync.WebSync(os.path.join(d, "state.json"), log=logs.append)
-            with mock.patch.object(websync.hybrid, "_ftp_connect", lambda cfg: ftp):
+            with mock.patch.object(websync.hybrid, "_ftp_connect", lambda cfg, **k: ftp):
                 w._do("sync", {"count": 2, "call": "F4GOP"}, None,
                       ([(paths[0], "F4FCE 20:50"), (os.path.join(d, "absent.png"), "X"), (paths[1], "M0JGM"),
                         (paths[2], "F1SZC")], [(paths[3], "émise par F4GOP")]), None)
