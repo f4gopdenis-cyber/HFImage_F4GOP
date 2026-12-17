@@ -1415,4 +1415,11 @@ RU = {
     'Image : {0}×{1} pixels — aucune sélection': 'Изображение: {0}×{1} пикселей — ничего не выделено',
     'Sélection reprise comme image à émettre :': 'Выделение взято как изображение для передачи:',
     'Sélection enregistrée :': 'Выделение сохранено:',
+    'Ouvrir LiveCam': 'Открыть LiveCam',
+    'Emplacement de LiveCam…': 'Расположение LiveCam…',
+    "LiveCam n'a pas été trouvé sur cet ordinateur.": 'LiveCam не найден на этом компьютере.',
+    'Indiquer où il est installé ?': 'Указать, где он установлен?',
+    'Programme LiveCam': 'Программа LiveCam',
+    'Programmes': 'Программы',
+    'LiveCam lancé : {0}': 'LiveCam запущен: {0}',
 }

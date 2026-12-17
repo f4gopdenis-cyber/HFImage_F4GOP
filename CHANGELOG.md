@@ -1,5 +1,13 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.87 — ouvrir LiveCam depuis HFImage (F4GOP)
+
+Pour ceux qui ont le programme **LiveCam**, deux nouvelles entrées dans le menu **Images** :
+- **Ouvrir LiveCam** : lance LiveCam. Au premier usage, HFImage le cherche tout seul dans les dossiers d'installation habituels (Program Files, Program Files (x86), AppData\Local\Programs, Bureau) ; s'il ne le trouve pas, il propose d'indiquer où il est installé. Le chemin est gardé pour les fois suivantes.
+- **Emplacement de LiveCam…** : choisir (ou changer) le programme LiveCam à la main.
+
+« Ouvrir LiveCam » est aussi dans le clic droit de l'image TX, sous « Photo avec la webcam… ». Ceux qui n'ont pas LiveCam ne voient aucun changement tant qu'ils ne cliquent pas sur ces entrées.
+
 ## Version 2.86 — outil de sélection sur une image (demande de Bill G4OAX)
 
 Nouvelle entrée **« Sélectionner une partie (copier / émettre)… »** dans le clic droit de l'image RX, de l'image TX, du mode réduit et de la galerie. Elle ouvre l'image dans une fenêtre où l'on trace un rectangle à la souris :

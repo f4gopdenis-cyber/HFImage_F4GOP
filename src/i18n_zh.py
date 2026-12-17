@@ -1407,4 +1407,11 @@ ZH = {
     'Image : {0}×{1} pixels — aucune sélection': '图像: {0}×{1} 像素 — 未选择',
     'Sélection reprise comme image à émettre :': '所选部分已作为待发射图像:',
     'Sélection enregistrée :': '所选部分已保存:',
+    'Ouvrir LiveCam': '打开 LiveCam',
+    'Emplacement de LiveCam…': 'LiveCam 的位置…',
+    "LiveCam n'a pas été trouvé sur cet ordinateur.": '在此电脑上未找到 LiveCam。',
+    'Indiquer où il est installé ?': '指定其安装位置？',
+    'Programme LiveCam': 'LiveCam 程序',
+    'Programmes': '程序',
+    'LiveCam lancé : {0}': 'LiveCam 已启动：{0}',
 }

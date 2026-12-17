@@ -2198,6 +2198,13 @@ T = [
     ('Image : {0}×{1} pixels — aucune sélection', 'Picture: {0}×{1} pixels — nothing selected', 'Bild: {0}×{1} Pixel — keine Auswahl', 'Imagen: {0}×{1} píxeles — sin selección', 'Immagine: {0}×{1} pixel — nessuna selezione'),
     ('Sélection reprise comme image à émettre :', 'Selection taken as the picture to transmit:', 'Auswahl als zu sendendes Bild übernommen:', 'Selección tomada como imagen a transmitir:', 'Selezione presa come immagine da trasmettere:'),
     ('Sélection enregistrée :', 'Selection saved:', 'Auswahl gespeichert:', 'Selección guardada:', 'Selezione salvata:'),
+    ('Ouvrir LiveCam', 'Open LiveCam', 'LiveCam öffnen', 'Abrir LiveCam', 'Apri LiveCam'),
+    ('Emplacement de LiveCam…', 'LiveCam location…', 'Speicherort von LiveCam…', 'Ubicación de LiveCam…', 'Percorso di LiveCam…'),
+    ("LiveCam n'a pas été trouvé sur cet ordinateur.", 'LiveCam was not found on this computer.', 'LiveCam wurde auf diesem Computer nicht gefunden.', 'LiveCam no se encontró en este ordenador.', 'LiveCam non è stato trovato su questo computer.'),
+    ('Indiquer où il est installé ?', 'Show where it is installed?', 'Angeben, wo es installiert ist?', '¿Indicar dónde está instalado?', 'Indicare dove è installato?'),
+    ('Programme LiveCam', 'LiveCam program', 'LiveCam-Programm', 'Programa LiveCam', 'Programma LiveCam'),
+    ('Programmes', 'Programs', 'Programme', 'Programas', 'Programmi'),
+    ('LiveCam lancé : {0}', 'LiveCam started: {0}', 'LiveCam gestartet: {0}', 'LiveCam iniciado: {0}', 'LiveCam avviato: {0}'),
 ]
 
 _lang = "fr"

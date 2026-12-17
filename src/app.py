@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.86"
+VERSION = "2.87"
 
 
 def _take_profile(argv):
@@ -1419,6 +1419,8 @@ class App(tk.Tk):
         i = tk.Menu(m, tearoff=0)
         i.add_command(label="Ouvrir une image…", command=self.open_image)
         i.add_command(label="Photo avec la webcam…", command=self.open_webcam)          # 2.78
+        i.add_command(label="Ouvrir LiveCam", command=self.open_livecam)                 # 2.87
+        i.add_command(label="Emplacement de LiveCam…", command=lambda: self.open_livecam(choose=True))
         i.add_command(label="Choisir une image (vignettes)…", command=self.pick_image)       # 2.66
         i.add_command(label="Coller l'image (Ctrl+V)", command=self.paste_image)
         i.add_command(label="Envoyer un fichier…", command=self.send_file)
@@ -5726,6 +5728,30 @@ class App(tk.Tk):
     def _webcam_show(self, cv2):
         import webcam
         self._webcam = webcam.WebcamWindow(self, cv2, os.path.join(DEFAULT_OUT, "Webcam"))
+
+    def open_livecam(self, choose=False):
+        """2.87 (F4GOP) : lance le programme LiveCam pour ceux qui l'ont. Cherché une fois dans les dossiers
+        d'installation habituels ; sinon (ou par « Emplacement de LiveCam… ») on l'indique à la main."""
+        import livecam
+        p = None if choose else livecam.find(self.conf.get("livecam_exe"))
+        if p is None:
+            if not choose and not messagebox.askyesno(APP, tr("LiveCam n'a pas été trouvé sur cet ordinateur.") +
+                                                      "\n\n" + tr("Indiquer où il est installé ?")):
+                return
+            ft = [(tr("Programmes"), "*.exe"), (tr("Tous"), "*.*")] if sys.platform.startswith("win") \
+                else [(tr("Tous"), "*")]
+            cur = self.conf.get("livecam_exe") or ""
+            p = filedialog.askopenfilename(parent=self, title=tr("Programme LiveCam"), filetypes=ft,
+                                           initialdir=os.path.dirname(cur) if cur else None)
+            if not p:
+                return
+        self.conf["livecam_exe"] = p
+        try:
+            livecam.launch(p)
+        except OSError as e:
+            messagebox.showerror(APP, tr("Lancement impossible :") + f" {e}")
+            return
+        self.log(tr("LiveCam lancé : {0}").format(p))
 
     def pick_image(self):
         """2.66 (Keith Woodley) : les images du dossier en vignettes ; double-clic : onglet TX."""

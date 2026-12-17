@@ -35,7 +35,7 @@ a = Analysis(['app.py'], pathex=['.'],
              hiddenimports=["loopback", "backup", "jpgcopy", "netssl", "certifi", "i18n_zh", "i18n_ru", "clip", "txedit", "icons", "docking", "rxclean", "translate", "setupwiz", "bubbles", "dropfiles", "tkinterdnd2", "tkinterdnd2.TkinterDnD", "msgwin", "clocktz", "trafic", "channel", "waterfall", "hybrid", "panel", "qsl", "i18n", "wavtext", "imgfmt", "stationmap", "topdisplay", "titlebar", "presence", "theme", "updater", "tkinter.colorchooser", "paho.mqtt.client", "tkinter.simpledialog",
                             "serial.tools.list_ports", "secrets", "hmac", "radio", "radiodlg", "gallery", "qrmfilter", "websync", "sites", "tci", "flag", "email.utils", "trafic", "wavanalyze", "anadlg", "selcrop", "riglist", "contextlib",
                             "xmlrpc.client", "buildinfo", "hamdrm", "easypal_hybrid", "PIL._tkinter_finder", "PIL.ImageTk",
-                            "camlib", "webcam", "copy", "platform", "typing", "importlib", "numpy.core.multiarray"] + (["comtypes", "comtypes.client", "comtypes.automation"] if WIN else [])
+                            "camlib", "webcam", "livecam", "copy", "platform", "typing", "importlib", "numpy.core.multiarray"] + (["comtypes", "comtypes.client", "comtypes.automation"] if WIN else [])
                            + _legacy + ([] if LEGACY else ["resvg_py"]),
              excludes=['scipy', 'skimage', 'matplotlib', 'pandas', 'IPython', 'pytest',
                        'PIL.ImageCms', 'numpy.f2py', 'numpy.testing', 'setuptools', 'pkg_resources', 'comtypes.test'] + (['resvg_py'] if LEGACY else []))
