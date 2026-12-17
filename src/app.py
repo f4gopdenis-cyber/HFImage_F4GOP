@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.85"
+VERSION = "2.86"
 
 
 def _take_profile(argv):
@@ -1678,6 +1678,10 @@ class App(tk.Tk):
         if self._cmp_side == "RX":
             m.add_command(label=tr("Enregistrer l'image sous…"), command=lambda: self.save_rx_image(img),
                           state="normal" if img is not None else "disabled")
+        m.add_command(label=tr("Sélectionner une partie (copier / émettre)…"),        # 2.86 (G4OAX)
+                      command=lambda: (self.crop_tx_image() if self._cmp_side == "TX" and self.src_img is not None
+                                       else self.crop_dialog(img)),
+                      state="normal" if img is not None else "disabled")
         m.add_separator()
         m.add_command(label=tr("Coller une image (Ctrl+V)"),
                       command=lambda: (self.paste_image(), self._cmp_side_set("TX")))
@@ -5856,23 +5860,91 @@ class App(tk.Tk):
             return
         self._paste_pil(data)
 
-    def _paste_pil(self, im):
-        """Image collée ou téléchargée -> PNG dans le dossier « collées », ouverte dans l'onglet TX."""
+    def _paste_pil(self, im, sub="collées", prefix="collee"):
+        """Image collée ou téléchargée -> PNG dans le dossier « collées », ouverte dans l'onglet TX.
+        2.86 : aussi pour une sélection (dossier « sélections »). Rend le chemin du fichier (None : échec)."""
         if self.tx_busy:
-            return
+            return None
         if im.mode not in ("RGB", "RGBA", "L"):
             im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
-        folder = os.path.join(self.v_folder.get() if hasattr(self, "v_folder") else DEFAULT_OUT, "collées")
+        folder = os.path.join(self.v_folder.get() if hasattr(self, "v_folder") else DEFAULT_OUT, sub)
         try:
             os.makedirs(folder, exist_ok=True)
-            p = os.path.join(folder, time.strftime("collee_%Y%m%d_%H%M%S.png"))
+            p = os.path.join(folder, time.strftime(prefix + "_%Y%m%d_%H%M%S.png"))
+            n = 2
+            while os.path.exists(p):                     # deux sélections dans la même seconde
+                p = os.path.join(folder, time.strftime(prefix + "_%Y%m%d_%H%M%S") + f"_{n}.png")
+                n += 1
             im.save(p)
         except OSError as e:
             messagebox.showerror(APP, tr("Image collée : enregistrement impossible") + f"\n{e}")
-            return
+            return None
         self.show_tab("tx")
         self.load_image(p)
-        self.log(tr("Image collée :") + f" {im.width}×{im.height}")
+        if sub == "collées":
+            self.log(tr("Image collée :") + f" {im.width}×{im.height}")
+        return p
+
+    # ------------------------------------------------------------- 2.86 (G4OAX) : sélection sur une image
+    def crop_dialog(self, src, name=""):
+        """Ouvre l'outil de sélection sur une image (PIL ou fichier) : copier / enregistrer / émettre
+        la partie choisie."""
+        import clip
+        import selcrop
+        try:
+            im = src if isinstance(src, Image.Image) else clip.load(src)
+        except Exception as e:
+            messagebox.showerror(APP, tr("Image illisible :") + f" {e}")
+            return None
+        if im is None:
+            messagebox.showinfo(APP, tr("Ouvrez d'abord une image."))
+            return None
+        if not name and isinstance(src, str):
+            name = os.path.basename(src)
+        return selcrop.CropWindow(self, im, name)
+
+    def selection_to_tx(self, im):
+        """Partie choisie -> nouvelle image à émettre (PNG dans le dossier « sélections »)."""
+        if self.tx_busy:
+            messagebox.showinfo(APP, tr("Émission en cours : attendez la fin."))
+            return False
+        if self._paste_pil(im, "sélections", "selection") is None:
+            return False
+        self.log(tr("Sélection reprise comme image à émettre :") + f" {im.width}×{im.height}")
+        return True
+
+    def save_selection(self, im, parent=None):
+        """Enregistre la partie choisie (PNG ou JPEG)."""
+        call = (self.mycall() or "HFImage").replace("/", "-")
+        p = filedialog.asksaveasfilename(parent=parent or self, defaultextension=".png",
+                                         initialdir=self._img_dir(),
+                                         initialfile=f"{call}_selection_{time.strftime('%Y%m%d_%H%M%S')}.png",
+                                         filetypes=[("PNG", "*.png"), ("JPEG", "*.jpg *.jpeg")])
+        if not p:
+            return None
+        try:
+            if p.lower().endswith((".jpg", ".jpeg")):
+                im.convert("RGB").save(p, "JPEG", quality=92)
+            else:
+                im.save(p)
+        except (OSError, ValueError) as e:
+            messagebox.showerror(APP, tr("Enregistrement impossible :") + f"\n{e}", parent=parent or self)
+            return None
+        self.log(tr("Sélection enregistrée :") + f" {p}")
+        return p
+
+    def crop_tx_image(self):
+        """Onglet TX : sélection sur l'image ouverte (sans les bulles ni les logos, qui restent à part)."""
+        if self.src_img is None:
+            messagebox.showinfo(APP, tr("Ouvrez d'abord une image."))
+            return None
+        return self.crop_dialog(self.src_img, os.path.basename(self.src_path or ""))
+
+    def gallery_crop(self, e):
+        src = self._gallery_src(e)                     # aperçu PNG s'il existe (avif, webp… lus partout)
+        if src and os.path.exists(src):
+            return self.crop_dialog(src, os.path.basename(e.get("file") or src))
+        return None
 
     def load_image(self, p):
         try:
@@ -10544,6 +10616,8 @@ class App(tk.Tk):
                       state="normal" if img is not None else "disabled")
         m.add_command(label=tr("Enregistrer l'image sous…"), command=lambda: self.save_rx_image(img),
                       state="normal" if img is not None else "disabled")
+        m.add_command(label=tr("Sélectionner une partie (copier / émettre)…"),        # 2.86 (G4OAX)
+                      command=lambda: self.crop_dialog(img), state="normal" if img is not None else "disabled")
         # 2.36 (F6BAZ) : remettre l'image affichée sur le site web (FTP), comme dans EasyPal
         sh = getattr(self, "_rx_shown", None)
         ok = bool(img is not None and sh and sh.get("png") and os.path.exists(sh["png"]))
