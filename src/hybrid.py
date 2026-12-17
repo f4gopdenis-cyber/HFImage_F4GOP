@@ -157,6 +157,7 @@ def store(cfg, directory, name, data, progress=None, tries=2, log=None):
         if ftp is None:
             ftp = _ftp_connect(cfg, timeout=UPLOAD_TIMEOUT)
         try:
+            tc = time.monotonic()
             if not ready:
                 _ftp_cd(ftp, directory)
             t1 = time.monotonic()
@@ -172,8 +173,14 @@ def store(cfg, directory, name, data, progress=None, tries=2, log=None):
             if log:
                 t2 = time.monotonic()
                 rate = len(data) / max(0.001, t2 - t1)
-                log(f"Serveur : {_kb(len(data))} déposés en {t2 - t1:.1f} s ({_kb(rate)}/s), "
-                    f"connexion au serveur {t1 - t0:.1f} s.")
+                if ready:
+                    log(f"Serveur : {_kb(len(data))} déposés en {t2 - t1:.1f} s ({_kb(rate)}/s), "
+                        f"connexion ouverte d'avance (attente {t1 - t0:.1f} s).")
+                else:
+                    a, b = _times(ftp)
+                    log(f"Serveur : {_kb(len(data))} déposés en {t2 - t1:.1f} s ({_kb(rate)}/s), "
+                        f"connexion au serveur {t1 - t0:.1f} s (accueil {a:.1f} s, identification {b:.1f} s, "
+                        f"dossier {t1 - tc:.1f} s).")
             return ftp
         except ftplib.error_perm as e:                 # refus du serveur : inutile de réessayer
             _close(ftp)
@@ -205,15 +212,15 @@ def _ftp_connect(cfg, timeout=20):
         raise RuntimeError("le port 22 est celui du SFTP (SSH), que HFImage et EasyPal n'utilisent pas : "
                            "mettez le port 21 (FTP)")
     try:
+        t0 = time.monotonic()
+        ftp = ftplib.FTP_TLS(timeout=timeout) if cfg.get("tls") else ftplib.FTP(timeout=timeout)
+        ftp.connect(host, port)
+        t1 = time.monotonic()
+        ftp.login(cfg.get("user", ""), cfg.get("password", ""))
         if cfg.get("tls"):
-            ftp = ftplib.FTP_TLS(timeout=timeout)
-            ftp.connect(host, port)
-            ftp.login(cfg.get("user", ""), cfg.get("password", ""))
             ftp.prot_p()
-        else:
-            ftp = ftplib.FTP(timeout=timeout)
-            ftp.connect(host, port)
-            ftp.login(cfg.get("user", ""), cfg.get("password", ""))
+        # 2.90 : durées (accueil du serveur, identification) pour le journal
+        ftp._hf_times = (t1 - t0, time.monotonic() - t1)
     except ftplib.error_perm as e:
         raise RuntimeError(f"connexion FTP refusée : {e} (identifiant / mot de passe ?)") from e
     except OSError as e:
@@ -240,7 +247,7 @@ def _ftp_cd(ftp, directory):
 # identification, dossier) alors que l'image elle-même part en 1 s. La connexion est donc ouverte
 # d'avance, en tâche de fond, dès que l'image hybride est prête, puis gardée ouverte quelques minutes
 # après l'envoi (NOOP toutes les 30 s) : l'image suivante part tout de suite.
-KEEP_WARM = 600           # s : connexion inutilisée fermée au bout de 10 min
+KEEP_WARM = 1800          # s : connexion inutilisée fermée au bout de 30 min (2.90 ; 10 min en 2.89)
 NOOP_EVERY = 30
 _pool = {}                # clé -> [ftp, dernier usage]
 _busy = set()             # clés en cours d'ouverture ou de vérification
@@ -253,7 +260,14 @@ def _pool_key(cfg, directory):
             cfg.get("password", ""), bool(cfg.get("tls")), (directory or "").strip().strip("/"))
 
 
-def warm_up(cfg, directory):
+def _times(ftp):
+    return getattr(ftp, "_hf_times", (0.0, 0.0))
+
+
+_warned = set()
+
+
+def warm_up(cfg, directory, log=None):
     """Ouvre d'avance (en tâche de fond) la connexion FTP du prochain dépôt. Sans effet si elle
     est déjà ouverte ou en cours d'ouverture, ou si le serveur n'est pas réglé."""
     if not (cfg.get("host") or "").strip() or int(cfg.get("port") or 21) == 22:
@@ -267,12 +281,22 @@ def warm_up(cfg, directory):
     def run():
         ftp = None
         try:
+            t0 = time.monotonic()
             ftp = _ftp_connect(cfg, timeout=UPLOAD_TIMEOUT)
+            t1 = time.monotonic()
             _ftp_cd(ftp, directory)
-        except Exception:
+            _warned.discard(key)
+            if log:
+                a, b = _times(ftp)
+                log(f"Serveur : connexion ouverte d'avance en {time.monotonic() - t0:.1f} s "
+                    f"(accueil {a:.1f} s, identification {b:.1f} s, dossier {time.monotonic() - t1:.1f} s).")
+        except Exception as e:
             if ftp is not None:
                 _close(ftp)
             ftp = None
+            if log and key not in _warned:                # une fois (réglages en cours de saisie…)
+                _warned.add(key)
+                log(f"Serveur : connexion d'avance impossible ({e}).")
         with _cv:
             _busy.discard(key)
             if ftp is not None:
