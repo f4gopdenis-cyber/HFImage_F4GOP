@@ -1955,9 +1955,9 @@ class App(tk.Tk):
         # 2.79 / 2.80 : petit bouton webcam juste à gauche de « Fréquence ▾ », posé au bout de la case de
         # « Attendre fréquence libre » (place libre) : il ne change pas la largeur des colonnes
         bc = self.bt_cam = tk.Button(row, bg="white", cursor="hand2", activebackground="#e6ffe6", relief="raised",
-                                     bd=1, padx=4, pady=0, command=self.open_webcam)
+                                     bd=1, padx=4, pady=0, command=self._cam_button)
         bc.grid(row=4, column=2, sticky="nse", padx=(0, 5), pady=1)        # écart comme entre les tuiles
-        tip(bc, "Photo avec la webcam")
+        tip(bc, "Photo avec la webcam (ou LiveCam)")
         bc.bind("<Enter>", lambda e: self._cam_hover(True), add="+")
         bc.bind("<Leave>", lambda e: self._cam_hover(False), add="+")
         self._cam_btn_style()
@@ -5675,14 +5675,17 @@ class App(tk.Tk):
         self.conf["last_img_dir"] = os.path.dirname(p)
         self.load_image(p)
 
-    def open_webcam(self):
+    def open_webcam(self, source=None):
         """2.78 (comme TxPix 0.48) : photo avec la webcam -> onglet TX. OpenCV n'est pas dans le .exe :
-        téléchargé une seule fois à la première utilisation (camlib)."""
+        téléchargé une seule fois à la première utilisation (camlib). 2.87 : source="livecam" pour LiveCam."""
+        self._cam_source = source
         w = getattr(self, "_webcam", None)
         if w is not None and w.alive():
-            w.deiconify()
-            w.lift()
-            return
+            if getattr(w, "source", None) == source:
+                w.deiconify()
+                w.lift()
+                return
+            w.close()
         import camlib
         if getattr(self, "_cam_busy", False):
             messagebox.showinfo(APP, tr("Téléchargement de la bibliothèque de la webcam en cours…"))
@@ -5727,12 +5730,40 @@ class App(tk.Tk):
 
     def _webcam_show(self, cv2):
         import webcam
-        self._webcam = webcam.WebcamWindow(self, cv2, os.path.join(DEFAULT_OUT, "Webcam"))
+        src = getattr(self, "_cam_source", None)
+        self._webcam = webcam.WebcamWindow(self, cv2, os.path.join(DEFAULT_OUT, "LiveCam" if src == "livecam"
+                                                                    else "Webcam"), source=src)
+
+    def _cam_button(self):
+        """2.87 (F4GOP) : petit bouton caméra. Si LiveCam est installé, on choisit à chaque fois : webcam
+        normale ou LiveCam ; sinon, la webcam directement, comme avant."""
+        import livecam
+        p = self.conf.get("livecam_exe")
+        if not (p and os.path.isfile(p)):
+            if not hasattr(self, "_livecam_found"):
+                self._livecam_found = livecam.find(None)            # cherché une fois par séance
+            p = self._livecam_found
+        if not p:
+            self.open_webcam()
+            return
+        m = tk.Menu(self, tearoff=0)
+        m.add_command(label=tr("Webcam normale"), command=self.open_webcam)
+        m.add_command(label="LiveCam", command=self.open_livecam)
+        b = self.bt_cam
+        try:
+            m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
+        finally:
+            m.grab_release()
 
     def open_livecam(self, choose=False):
-        """2.87 (F4GOP) : lance le programme LiveCam pour ceux qui l'ont. Cherché une fois dans les dossiers
-        d'installation habituels ; sinon (ou par « Emplacement de LiveCam… ») on l'indique à la main."""
+        """2.87 (F4GOP) : lance le programme LiveCam pour ceux qui l'ont, puis ouvre la fenêtre photo (comme
+        la webcam) sur sa caméra. Cherché une fois dans les dossiers d'installation habituels ; sinon (ou par
+        « Emplacement de LiveCam… ») on l'indique à la main."""
         import livecam
+        pr = getattr(self, "_livecam_proc", None)
+        if not choose and pr is not None and pr.poll() is None:      # déjà lancé par nous : photo directement
+            self.open_webcam("livecam")
+            return
         p = None if choose else livecam.find(self.conf.get("livecam_exe"))
         if p is None:
             if not choose and not messagebox.askyesno(APP, tr("LiveCam n'a pas été trouvé sur cet ordinateur.") +
@@ -5747,11 +5778,13 @@ class App(tk.Tk):
                 return
         self.conf["livecam_exe"] = p
         try:
-            livecam.launch(p)
+            self._livecam_proc = livecam.launch(p)
         except OSError as e:
             messagebox.showerror(APP, tr("Lancement impossible :") + f" {e}")
             return
         self.log(tr("LiveCam lancé : {0}").format(p))
+        # le temps que LiveCam démarre et publie sa caméra, puis la fenêtre photo
+        self.after(livecam.START_DELAY_MS, lambda: self.open_webcam("livecam"))
 
     def pick_image(self):
         """2.66 (Keith Woodley) : les images du dossier en vignettes ; double-clic : onglet TX."""

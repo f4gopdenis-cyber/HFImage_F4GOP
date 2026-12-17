@@ -1414,4 +1414,9 @@ ZH = {
     'Programme LiveCam': 'LiveCam 程序',
     'Programmes': '程序',
     'LiveCam lancé : {0}': 'LiveCam 已启动：{0}',
+    'HFImage — LiveCam': 'HFImage — LiveCam',
+    "La photo va dans l'onglet TX ; elle est aussi enregistrée dans le dossier LiveCam.": '照片进入 TX 选项卡；同时保存在 LiveCam 文件夹中。',
+    'Photo de LiveCam : {0}': 'LiveCam 照片：{0}',
+    'Webcam normale': '普通摄像头',
+    'Photo avec la webcam (ou LiveCam)': '用摄像头拍照（或 LiveCam）',
 }

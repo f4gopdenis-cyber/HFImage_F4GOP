@@ -1,4 +1,5 @@
-"""HFImage 2.87 : ouvrir le programme LiveCam (pour ceux qui l'ont installé).
+"""HFImage 2.87 : ouvrir le programme LiveCam (pour ceux qui l'ont installé) et prendre une photo
+avec sa caméra, comme avec la webcam (fenêtre webcam.WebcamWindow, source="livecam").
 
 HFImage ne contient pas LiveCam : il le cherche dans les dossiers d'installation habituels
 (Program Files, Program Files (x86), AppData\\Local\\Programs, Bureau) ou utilise le chemin
@@ -9,6 +10,7 @@ import subprocess
 import sys
 
 NAME = "livecam"            # recherché dans les noms de dossiers et de programmes (casse ignorée)
+START_DELAY_MS = 3000       # LiveCam lancé -> fenêtre photo HFImage sur sa caméra
 MAX_DEPTH = 2               # dossier racine -> dossier du programme -> sous-dossier (bin…)
 
 

@@ -60,7 +60,7 @@ class Traductions(unittest.TestCase):
     def test_menus_traduits(self):
         for lang in ("en", "de", "es", "it", "ru", "zh"):
             i18n.set_lang(lang)
-            for s in ("Ouvrir LiveCam", "Emplacement de LiveCam…", "LiveCam lancé : {0}",
+            for s in ("Ouvrir LiveCam", "Photo de LiveCam : {0}", "Emplacement de LiveCam…", "LiveCam lancé : {0}",
                       "LiveCam n'a pas été trouvé sur cet ordinateur.", "Indiquer où il est installé ?"):
                 self.assertNotEqual(i18n.tr(s), s, (lang, s))
         i18n.set_lang("fr")
@@ -74,6 +74,14 @@ class Menus(unittest.TestCase):
         self.assertIn("command=self.open_livecam", app)
         with open(os.path.join(SRC, "txedit.py"), encoding="utf-8") as f:
             self.assertIn("a.open_livecam", f.read())
+
+
+class FenetrePhoto(unittest.TestCase):
+    def test_source_livecam(self):
+        with open(os.path.join(SRC, "webcam.py"), encoding="utf-8") as f:
+            w = f.read()
+        self.assertIn('"livecam_cam_index"', w)              # caméra gardée à part de la webcam
+        self.assertIn("Photo de LiveCam : {0}", w)
 
 
 class DansHFImage(unittest.TestCase):
@@ -99,6 +107,19 @@ class DansHFImage(unittest.TestCase):
                     a.open_livecam()
                 la.assert_called_once_with(exe)
                 self.assertEqual(a.conf["livecam_exe"], exe)
+                # puis la fenêtre photo, comme la webcam, sur la caméra de LiveCam
+                with mock.patch.object(a, "open_webcam") as ow:
+                    a.update()
+                    a.after(livecam.START_DELAY_MS + 100, a.quit)
+                    a.mainloop()
+                ow.assert_called_with("livecam")
+                # LiveCam encore ouvert : la fenêtre photo directement, sans le relancer
+                a._livecam_proc = mock.Mock(poll=mock.Mock(return_value=None))
+                with mock.patch.object(a, "open_webcam") as ow, mock.patch.object(livecam, "launch") as la:
+                    a.open_livecam()
+                ow.assert_called_once_with("livecam")
+                la.assert_not_called()
+                a._livecam_proc = None
                 # absent : on propose de l'indiquer ; « Non » -> rien n'est lancé
                 with mock.patch.object(livecam, "find", return_value=None), \
                         mock.patch.object(app.messagebox, "askyesno", return_value=False) as ask, \
@@ -111,6 +132,20 @@ class DansHFImage(unittest.TestCase):
                         mock.patch.object(livecam, "launch") as la:
                     a.open_livecam(choose=True)
                 la.assert_called_once_with(exe)
+                # petit bouton caméra : sans LiveCam -> webcam directement ; avec -> menu de choix
+                a.conf.pop("livecam_exe", None)
+                a._livecam_found = None
+                with mock.patch.object(a, "open_webcam") as ow, mock.patch.object(app.tk.Menu, "tk_popup") as pop:
+                    a._cam_button()
+                ow.assert_called_once_with()
+                pop.assert_not_called()
+                a.conf["livecam_exe"] = exe
+                labels = []
+                with mock.patch.object(app.tk.Menu, "tk_popup"), \
+                        mock.patch.object(app.tk.Menu, "add_command",
+                                          side_effect=lambda **k: labels.append(k["label"])):
+                    a._cam_button()
+                self.assertEqual(labels, ["Webcam normale", "LiveCam"])
             finally:
                 a.destroy()
 

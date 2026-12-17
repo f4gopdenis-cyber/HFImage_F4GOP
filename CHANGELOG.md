@@ -1,12 +1,14 @@
 # Historique des versions — HFImage F4GOP
 
-## Version 2.87 — ouvrir LiveCam depuis HFImage (F4GOP)
+## Version 2.87 — ouvrir LiveCam et prendre une photo (F4GOP)
 
 Pour ceux qui ont le programme **LiveCam**, deux nouvelles entrées dans le menu **Images** :
-- **Ouvrir LiveCam** : lance LiveCam. Au premier usage, HFImage le cherche tout seul dans les dossiers d'installation habituels (Program Files, Program Files (x86), AppData\Local\Programs, Bureau) ; s'il ne le trouve pas, il propose d'indiquer où il est installé. Le chemin est gardé pour les fois suivantes.
+- **Ouvrir LiveCam** : lance LiveCam, puis ouvre la fenêtre photo de HFImage (la même que « Photo avec la webcam… ») sur la caméra de LiveCam : aperçu en direct, compte à rebours, **Prendre la photo**, puis **Utiliser cette photo** pour l'envoyer dans l'onglet TX. La photo est aussi enregistrée dans le dossier « LiveCam » des images. La caméra choisie dans la liste est gardée à part de celle de la webcam. Si LiveCam est déjà ouvert, la fenêtre photo s'ouvre directement.
 - **Emplacement de LiveCam…** : choisir (ou changer) le programme LiveCam à la main.
 
-« Ouvrir LiveCam » est aussi dans le clic droit de l'image TX, sous « Photo avec la webcam… ». Ceux qui n'ont pas LiveCam ne voient aucun changement tant qu'ils ne cliquent pas sur ces entrées.
+Le **petit bouton caméra** (à gauche de « Fréquence ▾ ») laisse maintenant le choix : **Webcam normale** ou **LiveCam**. Sans LiveCam installé, il ouvre la webcam directement, comme avant ; « Photo avec la webcam… » reste aussi dans le menu Images.
+
+Au premier usage, HFImage cherche LiveCam tout seul dans les dossiers d'installation habituels (Program Files, Program Files (x86), AppData\Local\Programs, Bureau) ; s'il ne le trouve pas, il propose d'indiquer où il est installé, et garde ce chemin. « Ouvrir LiveCam » est aussi dans le clic droit de l'image TX, sous « Photo avec la webcam… ».
 
 ## Version 2.86 — outil de sélection sur une image (demande de Bill G4OAX)
 

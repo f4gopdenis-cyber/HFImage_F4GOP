@@ -1422,4 +1422,9 @@ RU = {
     'Programme LiveCam': 'Программа LiveCam',
     'Programmes': 'Программы',
     'LiveCam lancé : {0}': 'LiveCam запущен: {0}',
+    'HFImage — LiveCam': 'HFImage — LiveCam',
+    "La photo va dans l'onglet TX ; elle est aussi enregistrée dans le dossier LiveCam.": 'Фото попадает на вкладку TX; оно также сохраняется в папке LiveCam.',
+    'Photo de LiveCam : {0}': 'Фото LiveCam: {0}',
+    'Webcam normale': 'Обычная веб-камера',
+    'Photo avec la webcam (ou LiveCam)': 'Фото с веб-камеры (или LiveCam)',
 }
