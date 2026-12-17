@@ -22,6 +22,9 @@ class Ftp:
     def storbinary(self, cmd, f, *a, **k):
         self.files[cmd.split(" ", 1)[1]] = f.read()
 
+    def nlst(self):
+        return list(self.files)
+
     def delete(self, n):
         pass
 
@@ -39,7 +42,7 @@ class EnvoiFtp(unittest.TestCase):
             Image.new("RGB", (80, 60), (0, 90, 200)).save(p)
             ftp, logs = Ftp(), []
             w = websync.WebSync(os.path.join(d, "state.json"), log=logs.append)
-            with mock.patch.object(websync.hybrid, "_ftp_connect", lambda cfg: ftp):
+            with mock.patch.object(websync.hybrid, "_ftp_connect", lambda cfg, **k: ftp):
                 w._do("img", {"count": 20, "call": "SWL6ERIC"}, "info", p, "SWL6ERIC  2026-12-09 10:00 UTC")
             self.assertIn("image1", ftp.files)                   # lue par Digi-Sites / Sites des stations
             self.assertNotIn("TX1.jpg", ftp.files)

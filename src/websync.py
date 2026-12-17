@@ -184,7 +184,7 @@ class WebSync:
         data = None
         if what == "img":
             data, _size = label_image(path, caption)
-        ftp = hybrid._ftp_connect(cfg)
+        ftp = hybrid._ftp_connect(cfg, timeout=hybrid.UPLOAD_TIMEOUT)   # 2.91 : 60 s (20 s avant)
         done = {"rx": 0, "tx": 0}
         try:
             hybrid._ftp_cd(ftp, cfg.get("dir"))
@@ -206,7 +206,15 @@ class WebSync:
                 self._save()
             if what == "img":
                 prefix, keep = ("image", n) if kind == "rx" else ("TX", TX_KEEP)
-                self._rotate(ftp, prefix, keep)
+                try:
+                    self._rotate(ftp, prefix, keep)
+                except _Desync as e:
+                    # 2.91 : une commande sans réponse à temps (serveur lent) décale toutes les réponses
+                    # suivantes (« 503 RNFR required first » sur qsl.net) : on repart d'une connexion neuve
+                    self.log(f"Site web : serveur lent pendant le décalage des images ({e}), nouvelle connexion…")
+                    hybrid._close(ftp)
+                    ftp = hybrid._ftp_connect(cfg, timeout=hybrid.UPLOAD_TIMEOUT)
+                    hybrid._ftp_cd(ftp, cfg.get("dir"))
                 hybrid._stor(ftp, f"STOR {remote(prefix, 1)}", io.BytesIO(data))
                 lst = self.state.setdefault(kind, [])
                 lst.insert(0, {"caption": caption, "t": time.time()})
@@ -234,34 +242,30 @@ class WebSync:
     def _rotate(ftp, prefix, keep):
         """image1 -> image2 … (la plus ancienne est effacée).
         2.85 : on liste d'abord le dossier (une seule commande) et on ne renomme que les images
-        présentes ; avant, chaque rang était essayé à l'aveugle (jusqu'à 120 commandes refusées
-        par image sur un serveur lent : plusieurs secondes perdues à chaque mise en ligne)."""
+        présentes. 2.91 : un refus du serveur (fichier absent…) est normal ; toute autre erreur
+        (délai dépassé, réponse inattendue) laisse la connexion décalée -> _Desync."""
+        def cmd(fn, *a):
+            try:
+                fn(*a)
+            except ftplib.error_perm:
+                pass                                  # pas d'image à ce rang : normal
+            except (OSError, EOFError, ftplib.Error) as e:
+                raise _Desync(e) from e
         try:
             have = {n.rsplit("/", 1)[-1] for n in ftp.nlst()}
-        except Exception:
-            have = None                               # liste impossible : on essaie tous les rangs
-        if have is not None:
-            if remote(prefix, keep) in have:
-                try:
-                    ftp.delete(remote(prefix, keep))
-                except ftplib.all_errors:
-                    pass
-            for i in range(keep - 1, 0, -1):
-                if remote(prefix, i) in have:
-                    try:
-                        ftp.rename(remote(prefix, i), remote(prefix, i + 1))
-                    except ftplib.all_errors:
-                        pass
-            return
-        try:
-            ftp.delete(remote(prefix, keep))
-        except ftplib.all_errors:
-            pass
+        except (ftplib.error_perm, ftplib.error_temp):
+            have = None                               # liste refusée : on essaie tous les rangs
+        except (OSError, EOFError, ftplib.Error) as e:
+            raise _Desync(e) from e
+        if have is None or remote(prefix, keep) in have:
+            cmd(ftp.delete, remote(prefix, keep))
         for i in range(keep - 1, 0, -1):
-            try:
-                ftp.rename(remote(prefix, i), remote(prefix, i + 1))
-            except ftplib.all_errors:
-                pass                                  # pas encore d'image à ce rang
+            if have is None or remote(prefix, i) in have:
+                cmd(ftp.rename, remote(prefix, i), remote(prefix, i + 1))
+
+
+class _Desync(Exception):
+    """Connexion FTP dont les réponses ne correspondent plus aux commandes."""
 
 
 def digisites_url(cfg):

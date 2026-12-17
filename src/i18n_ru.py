@@ -1271,6 +1271,7 @@ RU = {
     'Serveur : {0} déposés en {1} s ({2}/s), connexion au serveur {3} s (accueil {4} s, identification {5} s, dossier {6} s).': 'Сервер: {0} загружено за {1} с ({2}/с), подключение к серверу {3} с (приветствие {4} с, вход {5} с, папка {6} с).',
     "Serveur : connexion ouverte d'avance en {0} s (accueil {1} s, identification {2} s, dossier {3} s).": 'Сервер: соединение открыто заранее за {0} с (приветствие {1} с, вход {2} с, папка {3} с).',
     "Serveur : connexion d'avance impossible ({0}).": 'Сервер: не удалось заранее открыть соединение ({0}).',
+    'Site web : serveur lent pendant le décalage des images ({0}), nouvelle connexion…': 'Сайт: медленный сервер при сдвиге изображений ({0}), новое соединение…',
     'Serveur : envoi interrompu ({0}), nouvel essai…': 'Сервер: отправка прервана ({0}), повторная попытка…',
     'Serveur : ancienne image {0} non effacée ({1}).': 'Сервер: старое изображение {0} не удалено ({1}).',
     'Serveur : ménage des anciennes images impossible ({0}).': 'Сервер: не удалось удалить старые изображения ({0}).',
