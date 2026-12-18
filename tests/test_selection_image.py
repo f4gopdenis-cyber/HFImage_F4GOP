@@ -54,6 +54,15 @@ class Geometrie(unittest.TestCase):
         self.assertEqual(out.size, (10, 10))
         self.assertEqual(out.getpixel((5, 5)), (0, 0, 255))
 
+    def test_effacer(self):                                       # 2.92 (G4OAX)
+        im = Image.new("RGB", (40, 30), "red")
+        out = selcrop.erase(im, (10, 5, 20, 15))
+        self.assertEqual(out.getpixel((15, 10)), (255, 255, 255))
+        self.assertEqual(out.getpixel((5, 5)), (255, 0, 0))
+        self.assertEqual(im.getpixel((15, 10)), (255, 0, 0))          # l'original ne change pas
+        out = selcrop.erase(Image.new("RGBA", (40, 30), "red"), (10, 5, 20, 15))
+        self.assertEqual(out.getpixel((15, 10))[3], 0)                 # transparent
+
 
 class DansLeProgramme(unittest.TestCase):
     def test_fenetre(self):
@@ -120,6 +129,24 @@ class DansLeProgramme(unittest.TestCase):
                 with mock.patch.object(clip, "copy_image", lambda im: got.append(im.size)):
                     w.copy()
                 self.assertEqual(got, [w.selection().size])
+
+                # 2.92 (G4OAX) : supprimer la partie choisie, puis défaire / refaire
+                self.assertEqual(str(w.b_del.cget("text")), "Delete the selection")
+                self.assertEqual(str(w.b_undo.cget("state")), "disabled")
+                cx, cy = [int((w.rect[i] + w.rect[i + 2]) / 2) for i in (0, 1)]
+                kept = w.rect
+                w.delete()
+                self.assertIsNone(w.rect)
+                self.assertEqual(w.img.getpixel((cx, cy)), (255, 255, 255))
+                self.assertEqual(str(w.b_del.cget("state")), "disabled")
+                self.assertEqual(str(w.b_copy.cget("state")), "normal")     # toute l'image modifiée
+                self.assertEqual(w.selection().size, (400, 300))
+                self.assertIn("whole edited picture", w.lb_size.cget("text"))
+                w.undo()
+                self.assertEqual(w.img.getpixel((cx, cy)), (255, 0, 0))
+                self.assertEqual(str(w.b_copy.cget("state")), "disabled")
+                w.rect = kept
+                w.draw()
 
                 size = w.selection().size
                 w.to_tx()
