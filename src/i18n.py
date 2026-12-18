@@ -2204,6 +2204,10 @@ T = [
     ('Image : {0}×{1} pixels — aucune sélection', 'Picture: {0}×{1} pixels — nothing selected', 'Bild: {0}×{1} Pixel — keine Auswahl', 'Imagen: {0}×{1} píxeles — sin selección', 'Immagine: {0}×{1} pixel — nessuna selezione'),
     ('Sélection reprise comme image à émettre :', 'Selection taken as the picture to transmit:', 'Auswahl als zu sendendes Bild übernommen:', 'Selección tomada como imagen a transmitir:', 'Selezione presa come immagine da trasmettere:'),
     ('Sélection enregistrée :', 'Selection saved:', 'Auswahl gespeichert:', 'Selección guardada:', 'Selezione salvata:'),
+    # 2.92 (G4OAX) : supprimer la partie choisie
+    ('Supprimer la sélection', 'Delete the selection', 'Auswahl löschen', 'Borrar la selección', 'Elimina la selezione'),
+    ('Défaire', 'Undo', 'Rückgängig', 'Deshacer', 'Annulla modifica'),
+    ("(copier, enregistrer, émettre : toute l'image modifiée)", '(copy, save, transmit: the whole edited picture)', '(kopieren, speichern, senden: das ganze geänderte Bild)', '(copiar, guardar, transmitir: toda la imagen modificada)', "(copia, salva, trasmetti: tutta l'immagine modificata)"),
 ]
 
 _lang = "fr"

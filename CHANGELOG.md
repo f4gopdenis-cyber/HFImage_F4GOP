@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.92 — supprimer la partie choisie d'une image (G4OAX)
+
+Demande de Bill G4OAX : dans la fenêtre « Sélectionner une partie de l'image », un 4e bouton **Supprimer la sélection** (ou la touche Suppr) à côté de Copier, Enregistrer et Émettre.
+- La partie choisie est effacée : en blanc, ou en transparent si l'image a une transparence. L'image d'origine (fichier, galerie, onglet TX) n'est pas touchée.
+- **Défaire** (ou Ctrl+Z) remet la partie effacée ; on peut supprimer plusieurs parties à la suite.
+- Après une suppression, sans nouvelle sélection, **Copier**, **Enregistrer** et **Émettre** portent sur toute l'image modifiée (la ligne sous l'image le rappelle). Avec une nouvelle sélection, ils portent sur elle comme avant.
+
 ## Version 2.91 — site web : « 503 RNFR required first » sur qsl.net (F4GOP)
 
 Les images ne montaient plus sur le site (qsl.net) : « Site web : envoi impossible (503 RNFR required first.) ». Pendant le décalage des images (image1 → image2 …), une commande sans réponse à temps (serveur lent) était ignorée, mais sa réponse arrivait ensuite et décalait toutes les suivantes : le serveur recevait un renommage incomplet et l'envoi de l'image échouait.

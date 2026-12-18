@@ -1421,4 +1421,7 @@ RU = {
     'Image : {0}×{1} pixels — aucune sélection': 'Изображение: {0}×{1} пикселей — ничего не выделено',
     'Sélection reprise comme image à émettre :': 'Выделение взято как изображение для передачи:',
     'Sélection enregistrée :': 'Выделение сохранено:',
+    'Supprimer la sélection': 'Удалить выделение',
+    'Défaire': 'Отменить',
+    "(copier, enregistrer, émettre : toute l'image modifiée)": '(копировать, сохранить, передать: всё изменённое изображение)',
 }

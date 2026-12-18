@@ -3,6 +3,9 @@
 On trace à la souris un rectangle sur l'image (reçue, de la galerie ou à émettre), puis on
 copie la partie choisie dans le presse-papiers, on l'enregistre, ou on la reprend comme image
 à émettre (onglet TX).
+2.92 (Bill G4OAX) : « Supprimer la sélection » (touche Suppr) efface la partie choisie (blanc, ou
+transparent si l'image en a) ; Ctrl+Z la remet. Une fois l'image modifiée et sans sélection, copier,
+enregistrer et émettre portent sur toute l'image.
 
 - glisser hors de la sélection : nouvelle sélection ;
 - glisser dans la sélection : la déplacer ; glisser une poignée (coin, bord) : la redimensionner ;
@@ -111,6 +114,21 @@ def crop(img, rect):
     return img.crop(clamp(rect, img.width, img.height))
 
 
+def erase(img, rect):
+    """Image avec la partie choisie effacée (copie PIL) : transparente si l'image a une couche
+    alpha, blanche sinon."""
+    out = img.copy()
+    box = clamp(rect, img.width, img.height)
+    if out.mode == "RGBA":
+        fill = (0, 0, 0, 0)
+    elif out.mode == "L":
+        fill = 255
+    else:
+        fill = (255, 255, 255)
+    out.paste(fill, box)
+    return out
+
+
 # ---------------------------------------------------------------------- fenêtre
 class CropWindow(tk.Toplevel):
     """Fenêtre de sélection. `img` : image PIL ; `name` : titre (nom du fichier…)."""
@@ -127,6 +145,7 @@ class CropWindow(tk.Toplevel):
         self.drag = None                  # ("new", ax, ay) | ("move", x, y, rect) | ("size", part)
         self.scale, self.ox, self.oy = 1.0, 0, 0
         self._ph = None
+        self.undo_stack = []              # 2.92 : images avant chaque suppression (Ctrl+Z)
 
         top = ttk.Frame(self, padding=(8, 6))
         top.pack(fill="x")
@@ -145,6 +164,8 @@ class CropWindow(tk.Toplevel):
         self.lb_size = ttk.Label(self, text="")
         self.lb_size.pack(anchor="w", padx=8, pady=(4, 0))
 
+        edit = ttk.Frame(self, padding=(8, 6, 8, 0))     # 2.92 : choix et retouche sur une ligne à part
+        edit.pack(fill="x")
         bot = ttk.Frame(self, padding=8)
         bot.pack(fill="x")
         ttk.Button(bot, text="Fermer", command=self.destroy).pack(side="right")
@@ -154,7 +175,11 @@ class CropWindow(tk.Toplevel):
         self.b_save.pack(side="right")
         self.b_copy = ttk.Button(bot, text="Copier la sélection", command=self.copy)
         self.b_copy.pack(side="right", padx=4)
-        ttk.Button(bot, text="Toute l'image", command=self.select_all).pack(side="left")
+        ttk.Button(edit, text="Toute l'image", command=self.select_all).pack(side="left")
+        self.b_del = ttk.Button(edit, text="Supprimer la sélection", command=self.delete)  # 2.92 (G4OAX)
+        self.b_del.pack(side="left", padx=4)
+        self.b_undo = ttk.Button(edit, text="Défaire", command=self.undo)
+        self.b_undo.pack(side="left")
 
         self.cv.bind("<Configure>", lambda e: self.draw())
         self.cv.bind("<ButtonPress-1>", self.press)
@@ -164,13 +189,16 @@ class CropWindow(tk.Toplevel):
         self.bind("<Escape>", lambda e: self.destroy())
         self.bind("<Control-a>", lambda e: self.select_all())
         self.bind("<Control-c>", lambda e: self.copy())
+        self.bind("<Delete>", lambda e: self.delete())
+        self.bind("<BackSpace>", lambda e: self.delete())
+        self.bind("<Control-z>", lambda e: self.undo())
         for k, (dx, dy) in {"Left": (-1, 0), "Right": (1, 0), "Up": (0, -1), "Down": (0, 1)}.items():
             self.bind(f"<{k}>", lambda e, dx=dx, dy=dy: self.nudge(dx, dy))
             self.bind(f"<Shift-{k}>", lambda e, dx=dx, dy=dy: self.nudge(10 * dx, 10 * dy))
 
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         s = min(1.0, (sw * 0.8) / img.width, (sh * 0.7) / img.height)
-        self.geometry(f"{max(560, int(img.width * s) + 16)}x{max(360, int(img.height * s) + 110)}")
+        self.geometry(f"{max(560, int(img.width * s) + 16)}x{max(360, int(img.height * s) + 150)}")
         self.minsize(480, 320)
         app._translate_ui(self)
         self._update_state()
@@ -185,8 +213,11 @@ class CropWindow(tk.Toplevel):
         return None
 
     def selection(self):
-        """Image de la partie choisie (None : rien de choisi)."""
-        return crop(self.img, self.rect) if self.rect else None
+        """Image de la partie choisie ; sans sélection, toute l'image si elle a été modifiée
+        (2.92), sinon None."""
+        if self.rect:
+            return crop(self.img, self.rect)
+        return self.img.copy() if self.undo_stack else None
 
     def _to_img(self, e):
         return (e.x - self.ox) / self.scale, (e.y - self.oy) / self.scale
@@ -320,12 +351,35 @@ class CropWindow(tk.Toplevel):
             txt = tr("Sélection : {0}×{1} pixels (à partir de {2}, {3})").format(x1 - x0, y1 - y0, x0, y0)
         else:
             txt = tr("Image : {0}×{1} pixels — aucune sélection").format(w, h)
+            if self.undo_stack:
+                txt += " " + tr("(copier, enregistrer, émettre : toute l'image modifiée)")
         self.lb_size.configure(text=txt)
-        st = "normal" if self.rect else "disabled"
+        st = "normal" if (self.rect or self.undo_stack) else "disabled"
         for b in (self.b_copy, self.b_save, self.b_tx):
             b.configure(state=st)
+        self.b_del.configure(state="normal" if self.rect else "disabled")
+        self.b_undo.configure(state="normal" if self.undo_stack else "disabled")
 
     # ------------------------------------------------------------------ actions
+    def _set_img(self, img):
+        self.img = img
+        self._ph_key = None                               # aperçu à recalculer
+
+    def delete(self):
+        """2.92 (G4OAX) : efface la partie choisie ; la sélection disparaît."""
+        if self.rect:
+            self.undo_stack.append(self.img)
+            self._set_img(erase(self.img, self.rect))
+            self.rect = None
+            self.draw()
+        return "break"
+
+    def undo(self):
+        if self.undo_stack:
+            self._set_img(self.undo_stack.pop())
+            self.draw()
+        return "break"
+
     def copy(self):
         im = self.selection()
         if im is not None:

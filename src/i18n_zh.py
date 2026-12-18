@@ -1413,4 +1413,7 @@ ZH = {
     'Image : {0}×{1} pixels — aucune sélection': '图像: {0}×{1} 像素 — 未选择',
     'Sélection reprise comme image à émettre :': '所选部分已作为待发射图像:',
     'Sélection enregistrée :': '所选部分已保存:',
+    'Supprimer la sélection': '删除所选部分',
+    'Défaire': '撤销',
+    "(copier, enregistrer, émettre : toute l'image modifiée)": '(复制、保存、发射:整幅修改后的图像)',
 }
