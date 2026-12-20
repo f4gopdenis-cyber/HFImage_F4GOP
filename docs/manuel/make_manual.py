@@ -328,7 +328,9 @@ s.append(P("Le bouton <b>DATA auto</b>, à côté de « Émettre » (onglet TX),
            "le poste passe de <b>LSB à LSB-DATA</b> (ou de USB à USB-DATA), envoie l'image, puis <b>revient tout seul en "
            "LSB</b> (ou USB) à la fin, ou si l'on arrête l'émission : on peut aussitôt commenter l'image au micro. "
            "Il faut une liaison CAT qui lit le mode (Kenwood, Icom et autres par Hamlib, FLRig, OmniRig, TCI) ; "
-           "pas avec les commandes CAT personnalisées. Si le poste est déjà en DATA, ou dans un autre mode (FM, CW…), "
+           "pas avec les commandes CAT personnalisées. Depuis la 2.95, un poste en <b>FM</b> passe de même en "
+           "<b>FM-DATA</b> (SSTV numérique en FM sur 144 MHz), puis revient en FM (Kenwood en direct, Hamlib, FLRig ; "
+           "OmniRig et TCI n'ont pas de mode FM-DATA). Si le poste est déjà en DATA, ou dans un autre mode (AM, CW…), "
            "HFImage n'y touche pas. Bouton éteint : rien ne change."))
 s.append(P("Disposition : fenêtres séparées", "h2"))
 s.append(P("Menu <b>Fenêtres</b> : cochez une zone pour en faire une <b>fenêtre séparée</b>, à placer et dimensionner où vous "
