@@ -287,6 +287,23 @@ class RigBase:
         m = (mode or "").upper()
         return "DATA" in m or m.startswith("PKT") or "DIG" in m or m.endswith("-D") or "-D1" in m
 
+    fm_data = False        # 2.95 (M0GRY) : sait passer en FM-DATA (DATA auto en FM, 144 MHz)
+
+    @staticmethod
+    def is_fm(mode):
+        """FM (FM, NFM, FM-DATA1, PKTFM, DATA-FM, FM-D…), pas la FM large (WFM) ?"""
+        m = (mode or "").upper().replace(" ", "")
+        return "FM" in m and "WFM" not in m
+
+    @classmethod
+    def voice_ok(cls, mode, side):
+        """Après « DATA auto » : le poste est-il revenu en `side` (« LSB », « USB » ou « FM »), sans DATA ?"""
+        if not mode or cls.is_data(mode):
+            return False
+        if side == "FM":
+            return cls.is_fm(mode)
+        return not cls.is_fm(mode) and cls.is_lsb(mode) == (side == "LSB")
+
     @staticmethod
     def is_lsb(mode):
         """Bande latérale inférieure (LSB, LSB-DATA, PKTLSB, DIG-L…) ?"""
@@ -308,7 +325,7 @@ class RigBase:
         raise RuntimeError("ce pilote ne change pas la bande latérale")
 
     def set_voice(self, side):
-        """Retour en phonie : « LSB » ou « USB » sans DATA (après une émission en « DATA auto »)."""
+        """Retour en phonie : « LSB », « USB » ou « FM » sans DATA (après une émission en « DATA auto »)."""
         self.set_sideband(side)
 
     def qsy(self, hz, side=None):
@@ -332,9 +349,10 @@ class RigBase:
         return f"{self.model or 'poste'} : {hz / 1e6:.3f} MHz{msg}"
 
     def _side(self):
-        """Bande latérale actuelle du poste : « LSB » ou « USB » (USB si inconnue)."""
+        """Bande latérale actuelle du poste : « LSB », « USB » ou « FM » (2.95) ; USB si inconnue."""
         try:
-            return "LSB" if self.is_lsb(self.mode()) else "USB"
+            m = self.mode()
+            return "FM" if self.is_fm(m) else "LSB" if self.is_lsb(m) else "USB"
         except Exception:
             return "USB"
 
@@ -628,13 +646,14 @@ class KenwoodRig(RigBase):
 
     def set_voice(self, side):
         lsb = side == "LSB"
+        code = "4" if side == "FM" else "1" if lsb else "2"      # Kenwood : 1 LSB, 2 USB, 4 FM
         if self.model == "TS-890S":
-            self._sf_mode("1" if lsb else "2")
+            self._sf_mode(code)
             return
         if self.model == "TS-990S":
-            cmds = ["OM01;" if lsb else "OM02;"]
+            cmds = [f"OM0{code};"]
         else:
-            cmds = ["MD1;" if lsb else "MD2;", "DA0;"]
+            cmds = [f"MD{code};", "DA0;"]
         for c in cmds:
             self.write(c)
             time.sleep(0.15)
@@ -649,6 +668,8 @@ class KenwoodRig(RigBase):
         """« data » : DATA en gardant la bande latérale du poste (LSB -> LSB-DATA,
         USB -> USB-DATA) ; « usb » : USB."""
         side = self._side() if which == "data" else "USB"
+        if side == "FM":
+            return self._fm_data()
         lsb = side == "LSB"
         if self.model == "TS-990S":
             cmds = [("OM0C;" if lsb else "OM0D;")] if which == "data" else ["OM02;"]
@@ -666,6 +687,26 @@ class KenwoodRig(RigBase):
         ok = bool(m) and (self.is_data(m) and self.is_lsb(m) == lsb if which == "data" else m == "USB")
         return ok, (f"{self.model} passé en {m} par CAT." if ok else
                     f"{self.model} : le passage en {want} par CAT n'a pas pris (mode lu : {m}).")
+
+    fm_data = True
+
+    def _fm_data(self):
+        """2.95 (M0GRY) : FM -> FM-DATA (TS-890 / TS-990 : code E ; autres : FM puis DATA)."""
+        if self.model == "TS-990S":
+            cmds = ["OM0E;"]
+        elif self.model == "TS-890S":
+            self._sf_mode("E")
+            cmds = []
+        else:
+            cmds = ["MD4;", "DA1;"]
+        for c in cmds:
+            self.write(c)
+            time.sleep(0.15)
+        time.sleep(0.3)
+        m = self.mode()
+        ok = bool(m) and self.is_data(m) and self.is_fm(m)
+        return ok, (f"{self.model} passé en {m} par CAT." if ok else
+                    f"{self.model} : le passage en FM-DATA par CAT n'a pas pris (mode lu : {m}).")
 
     def set_line(self, which, on):
         with self.lock:
@@ -846,6 +887,9 @@ class RigctlRig(RigBase):
             self.last_reply = (r[0] if r else "(rien)")[:60]
             return None
 
+    fm_data = True
+    PKT = {"LSB": "PKTLSB", "USB": "PKTUSB", "FM": "PKTFM"}     # 2.95 : PKTFM = FM-D / DATA-FM
+
     def mode(self):
         r = self.cmd("m", 2)
         return r[0] if r and not r[0].startswith("RPRT") else None
@@ -909,7 +953,7 @@ class RigctlRig(RigBase):
         return v not in ("0", "")
 
     def set_mode(self, which):
-        modes = [("PKTLSB" if self._side() == "LSB" else "PKTUSB")] if which == "data" else ["USB"]
+        modes = [self.PKT[self._side()]] if which == "data" else ["USB"]
         for m in modes:
             if self._ok(f"M {m} -1"):
                 time.sleep(0.2)
@@ -1172,12 +1216,17 @@ class FlrigRig(RigBase):
         with self.lock:
             self.srv.rig.set_ptt(1 if on else 0)
 
+    fm_data = True
+
     def set_mode(self, which):
         with self.lock:
             modes = [str(m) for m in (self.srv.rig.get_modes() or [])]
+        side = self._side() if which == "data" else "USB"
         if which != "data":
             wanted = ["USB"]
-        elif self._side() == "LSB":
+        elif side == "FM":                      # 2.95 (M0GRY)
+            wanted = ["FM-D", "FM-D1", "D-FM", "DATA-FM", "FM-DATA", "PKT-FM", "PKTFM", "PKT"]
+        elif side == "LSB":
             wanted = ["LSB-D", "LSB-D1", "D-LSB", "PKT-L", "PKTLSB", "DATA-L", "LSB-DATA", "DIGL"]
         else:
             wanted = ["USB-D", "USB-D1", "D-USB", "PKT-U", "PKTUSB", "DATA-U", "USB-DATA", "DIGU", "DIG"]
@@ -1187,7 +1236,7 @@ class FlrigRig(RigBase):
                     with self.lock:
                         self.srv.rig.set_mode(m)
                     return True, f"FLRig : mode {m}."
-        return False, f"FLRig : aucun mode {'DATA' if which == 'data' else 'USB'} parmi {', '.join(modes)}."
+        return False, f"FLRig : aucun mode {wanted[0] if which == 'data' else 'USB'} parmi {', '.join(modes)}."
 
 
 class OmniRigRig(RigBase):
@@ -1249,7 +1298,10 @@ class OmniRigRig(RigBase):
 
     def set_mode(self, which):
         if which == "data":
-            want = self.PM_DIG_L if self._side() == "LSB" else self.PM_DIG_U
+            side = self._side()
+            if side == "FM":                    # 2.95 : OmniRig n'a pas de mode FM-DATA
+                return False, "OmniRig : pas de mode FM-DATA, poste laissé en FM."
+            want = self.PM_DIG_L if side == "LSB" else self.PM_DIG_U
         else:
             want = self.PM_SSB_U
         self._call(lambda: setattr(self.rig, "Mode", want))

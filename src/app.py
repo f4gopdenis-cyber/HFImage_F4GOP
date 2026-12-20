@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.94"
+VERSION = "2.95"
 
 
 def _take_profile(argv):
@@ -8586,26 +8586,33 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------- « DATA auto »
     def _data_auto_on(self, rig, job):
-        """Bouton « DATA auto » : LSB / USB -> LSB-DATA / USB-DATA juste avant d'émettre.
-        -> bande latérale à remettre après l'émission (« LSB » / « USB »), ou None."""
+        """Bouton « DATA auto » : LSB / USB / FM -> LSB-DATA / USB-DATA / FM-DATA juste avant d'émettre.
+        -> mode à remettre après l'émission (« LSB » / « USB » / « FM »), ou None.
+        2.95 (M0GRY) : FM -> FM-DATA (SSTV numérique en FM sur 144 MHz)."""
         if self.data_policy() != "auto" or rig is None or not getattr(rig, "reads_freq", True):
             return None
         try:
             m = (rig.mode() or "").upper().replace(" ", "")
             if not m or rig.is_data(m):
                 return None                          # déjà en DATA (ou mode inconnu) : rien à faire
-            if m not in ("LSB", "USB"):
+            if rig.is_fm(m):
+                if not getattr(rig, "fm_data", False):
+                    self.ui(self.log, tr("DATA auto : cette liaison avec le poste ({0}) ne sait pas passer en "
+                                         "FM-DATA, poste laissé en FM.").format(rig.model or rig.kind))
+                    return None
+                m = "FM"
+            elif m not in ("LSB", "USB"):
                 self.ui(self.log, tr("DATA auto : le poste est en") + f" {m}, " + tr("mode laissé tel quel."))
                 return None
             ok, msg = rig.set_mode("data")
             self.ui(self.log, "DATA auto : " + msg)
-            return m                                 # commande partie : retour en LSB / USB après, toujours
+            return m                                 # commande partie : retour en LSB / USB / FM après, toujours
         except Exception as e:
             self.ui(self.log_exc, "DATA auto", e)
             return None
 
     def _data_auto_off(self, rig, side):
-        """Après l'émission : retour en LSB / USB (phonie)."""
+        """Après l'émission : retour en LSB / USB / FM (phonie)."""
         if not side or rig is None:
             return
         time.sleep(0.5)                              # le poste finit de repasser en réception
@@ -8615,7 +8622,7 @@ class App(tk.Tk):
                 rig.set_voice(side)
                 time.sleep(0.4)
                 m = rig.mode() or ""
-                if m and not rig.is_data(m) and rig.is_lsb(m) == (side == "LSB"):
+                if rig.voice_ok(m, side):
                     self.ui(self.log, "DATA auto : " + tr("retour en") + f" {side}.")
                     break
             except Exception as e:
@@ -8642,8 +8649,8 @@ class App(tk.Tk):
         self._save_conf_file()
         self._data_auto_paint()
         if p != old:
-            self.log(tr("DATA auto : le poste passe en LSB-DATA / USB-DATA pour émettre, puis revient en "
-                        "LSB / USB à la fin.") if p == "auto" else tr("DATA auto : arrêté."))
+            self.log(tr("DATA auto : le poste passe en LSB-DATA / USB-DATA / FM-DATA pour émettre, puis revient en "
+                        "LSB / USB / FM à la fin.") if p == "auto" else tr("DATA auto : arrêté."))
 
     def _data_auto_toggle(self):
         self.set_data_policy("none" if self.data_policy() == "auto" else "auto")

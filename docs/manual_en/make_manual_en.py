@@ -318,8 +318,9 @@ s.append(P("The <b>DATA auto</b> button, next to “Transmit” (TX tab), is gre
            "radio switches from <b>LSB to LSB-DATA</b> (or USB to USB-DATA), sends the image, then <b>goes back to LSB</b> "
            "(or USB) by itself at the end, or if the transmission is stopped: you can comment on the image on the "
            "microphone straight away. It needs a CAT link that reads the mode (Kenwood, Icom and others through Hamlib, "
-           "FLRig, OmniRig, TCI); not with custom CAT commands. If the radio is already in DATA, or in another mode "
-           "(FM, CW…), HFImage leaves it alone. Button off: nothing changes."))
+           "FLRig, OmniRig, TCI); not with custom CAT commands. Since 2.95, a radio in <b>FM</b> likewise goes to "
+           "<b>FM-DATA</b> (digital SSTV in FM on 144 MHz), then back to FM (Kenwood direct, Hamlib, FLRig; OmniRig and "
+           "TCI have no FM-DATA mode). If the radio is already in DATA, or in another mode (AM, CW…), HFImage leaves it alone. Button off: nothing changes."))
 s.append(P("Layout: separate windows", "h2"))
 s.append(P("Menu <b>Windows</b>: tick an area to turn it into a <b>separate window</b>, placed and sized wherever you want, "
            "even on another screen: <b>panel and buttons</b>, <b>waterfall</b>, <b>stations heard</b>, <b>Stations</b> tab and "

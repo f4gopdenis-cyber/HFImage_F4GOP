@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.95 — DATA auto aussi en FM, pour la SSTV numérique sur 144 MHz (M0GRY)
+
+Demande de Gary M0GRY : il trafique en FM sur 144 MHz et devait passer le poste en FM-DATA à la main.
+- Le bouton **DATA auto** ne savait faire que LSB → LSB-DATA et USB → USB-DATA ; un poste en FM restait en FM (« mode laissé tel quel »).
+- Maintenant, si le poste est en **FM**, HFImage le passe en **FM-DATA** juste avant d'émettre, puis le remet en **FM** à la fin. Ça marche avec Kenwood en direct, Hamlib (la plupart des Icom et Yaesu : IC-9700, IC-705, FT-991A…) et FLRig.
+- OmniRig et TCI n'ont pas de mode FM-DATA : HFImage le dit dans le journal et laisse le poste en FM.
+
 ## Version 2.94 — retoucher une image sans quitter la fenêtre de sélection (G4OAX)
 
 Demande de Bill G4OAX : choisir une partie de l'image RX ou TX, la copier, la coller, l'effacer… sans quitter la fenêtre, puis renvoyer l'image finie vers l'onglet TX ou RX.
