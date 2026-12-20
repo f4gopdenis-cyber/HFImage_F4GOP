@@ -1423,5 +1423,11 @@ RU = {
     'Sélection enregistrée :': 'Выделение сохранено:',
     'Supprimer la sélection': 'Удалить выделение',
     'Défaire': 'Отменить',
+    "Afficher dans l'onglet RX": 'Показать во вкладке RX',
+    'Recadrer': 'Обрезать',
+    "Poser l'image collée": 'Закрепить вставленное изображение',
+    "Image collée : déplacez-la, puis Entrée ou « Poser l'image collée » (Échap : annuler)": 'Вставленное изображение: переместите его, затем Enter или «Закрепить вставленное изображение» (Esc: отмена)',
+    'Image retouchée': 'Изменённое изображение',
+    "Image retouchée affichée dans l'onglet RX :": 'Изменённое изображение показано во вкладке RX:',
     "(copier, enregistrer, émettre : toute l'image modifiée)": '(копировать, сохранить, передать: всё изменённое изображение)',
 }

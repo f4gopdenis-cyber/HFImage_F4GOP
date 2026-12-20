@@ -1415,5 +1415,11 @@ ZH = {
     'Sélection enregistrée :': '所选部分已保存:',
     'Supprimer la sélection': '删除所选部分',
     'Défaire': '撤销',
+    "Afficher dans l'onglet RX": '在 RX 标签页中显示',
+    'Recadrer': '裁剪',
+    "Poser l'image collée": '固定粘贴的图像',
+    "Image collée : déplacez-la, puis Entrée ou « Poser l'image collée » (Échap : annuler)": '已粘贴的图像:拖动到位,然后按回车或"固定粘贴的图像"(Esc:取消)',
+    'Image retouchée': '修改后的图像',
+    "Image retouchée affichée dans l'onglet RX :": '修改后的图像已显示在 RX 标签页:',
     "(copier, enregistrer, émettre : toute l'image modifiée)": '(复制、保存、发射:整幅修改后的图像)',
 }
