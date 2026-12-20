@@ -952,7 +952,74 @@ class RigctlRig(RigBase):
         v = r[0].strip()
         return v not in ("0", "")
 
+    icom_civ = None        # 2.96 : adresse CI-V d'un Icom piloté par Hamlib (sinon None)
+
+    def _civ(self, body, timeout=4.0):
+        """2.96 : trame CI-V brute envoyée au poste Icom par rigctld (« send_cmd »).
+        body : octets après « FE FE adresse E0 » (sans FD). Forme étendue « +\\send_cmd » : rigctld
+        finit toujours par « RPRT n » (la forme courte « w » ne répond rien du tout avec un Icom).
+        rigctld ne rend pas la réponse du poste : on relit le mode ensuite par « m »."""
+        frame = bytes([0xFE, 0xFE, self.icom_civ, 0xE0]) + bytes(body) + bytes([0xFD])
+        cmd = "+\\send_cmd " + "".join(f"\\0x{b:02X}" for b in frame)
+        with self.lock:
+            if self.sock is None:
+                self._connect()
+            self._drain()
+            try:
+                self.sock.sendall((cmd + "\n").encode())
+                self.sock.settimeout(timeout)
+                for _ in range(6):
+                    if "RPRT" in self._readline():
+                        break
+            except (OSError, RuntimeError):
+                pass
+            finally:
+                try:
+                    self.sock.settimeout(3)
+                except OSError:
+                    pass
+
+    def _fresh_mode(self):
+        """Mode relu au poste (Hamlib garde le dernier mode en cache environ 0,5 s)."""
+        time.sleep(0.7)
+        return self.mode()
+
+    # filtre Icom FM d'après la largeur lue par Hamlib (IC-9700 : FIL1 15 kHz, FIL2 10 kHz, FIL3 7 kHz)
+    FM_FIL = {15000: 1, 10000: 2, 7000: 3}
+
+    def _fm_fil(self):
+        try:
+            r = self.cmd("m", 2)
+            return self.FM_FIL.get(int(r[1]), 1)
+        except Exception:
+            return 1
+
+    def set_voice(self, side):
+        self.set_sideband(side)
+        if side == "FM" and self.icom_civ is not None:
+            try:
+                if self.is_data(self._fresh_mode() or ""):        # encore en FM-D : on coupe le DATA
+                    self._civ([0x1A, 0x06, 0x00, 0x00])
+            except Exception:
+                pass
+
     def set_mode(self, which):
+        if which == "data" and self.icom_civ is not None and self._side() == "FM":
+            # 2.96 (F4GOP, IC-9700) : avec Hamlib 4.7.2, « M PKTFM » envoie au poste le mode FM sans
+            # le drapeau DATA (26 00 05) et relit « FM-D » dans son cache : le poste restait en FM.
+            # On envoie aussi la commande Icom « mode DATA » (1A 06 01 filtre), puis on relit le poste.
+            fil = self._fm_fil()
+            self._ok("M PKTFM -1")
+            m = self._fresh_mode()
+            how = "par Hamlib"
+            if not (m and self.is_data(m)):
+                self._civ([0x1A, 0x06, 0x01, fil])
+                m = self._fresh_mode()
+                how = f"par commande Icom directe (CI-V {self.icom_civ:02X}h)"
+            if m and self.is_data(m):
+                return True, f"{self.model} passé en {m} {how}."
+            return False, (f"{self.model} : le poste reste en {m or '?'}, il refuse le mode DATA "
+                           f"(adresse CI-V {self.icom_civ:02X}h ?).")
         modes = [self.PKT[self._side()]] if which == "data" else ["USB"]
         for m in modes:
             if self._ok(f"M {m} -1"):
@@ -1035,6 +1102,9 @@ class HamlibRig(RigctlRig):
             self.close()
             raise
         self.port = port
+        # 2.96 (F4GOP, IC-9700) : adresse CI-V pour la commande Icom directe « mode DATA » en FM
+        if "Icom" in label:
+            self.icom_civ = civ if civ is not None else ICOM_CIV.get(label.replace("Icom", "").strip())
 
     def _start(self, exe, cfg, model_id, civ):
         """Lance rigctld -> port TCP local."""

@@ -1,5 +1,13 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.96 — DATA auto en FM : l'IC-9700 passe vraiment en FM-D (F4GOP)
+
+Signalé par Denis F4GOP : en FM sur 144,500 MHz avec **DATA auto**, le journal disait « IC-9700 passé en FM-D par Hamlib », mais le poste restait en FM.
+- Cause : avec un IC-9700, Hamlib 4.7.2 envoie au poste le mode FM **sans** le drapeau DATA, puis relit « FM-D » dans sa mémoire au lieu de le demander au poste.
+- Maintenant, pour un Icom piloté par Hamlib et réglé en FM, HFImage relit le vrai mode du poste ; s'il n'est pas en FM-D, il envoie lui-même la commande Icom « mode DATA » (en gardant le filtre FM du poste) et vérifie de nouveau. Le journal dit « passé en FM-D par commande Icom directe (CI-V A2h) », ou que le poste a refusé.
+- À la fin de l'émission, le mode DATA est coupé de la même façon et le poste revient en FM.
+- L'émission démarre environ 2 secondes plus tard en FM, le temps de cette vérification. Rien ne change en LSB / USB.
+
 ## Version 2.95 — DATA auto aussi en FM, pour la SSTV numérique sur 144 MHz (M0GRY)
 
 Demande de Gary M0GRY : il trafique en FM sur 144 MHz et devait passer le poste en FM-DATA à la main.
