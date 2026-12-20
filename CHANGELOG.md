@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.97 — DATA auto en FM : la commande Icom part toujours (F4GOP)
+
+Signalé par Denis F4GOP : en 2.96, le journal disait encore « IC-9700 passé en FM-D par Hamlib » et le poste restait en FM.
+- Cause : Hamlib garde le mode en mémoire pendant 1 seconde, pas 0,5. La relecture de la 2.96, faite après 0,7 s, lisait donc encore cette mémoire (« FM-D ») au lieu du poste, et la commande Icom directe ne partait pas.
+- Maintenant, pour un Icom piloté par Hamlib et réglé en FM, la commande Icom « mode DATA » part **à chaque fois**. HFImage relit ensuite le mode en coupant la mémoire de Hamlib pendant la lecture, pour lire le vrai mode du poste.
+- Le journal dit « passé en FM-D par commande Icom directe (CI-V A2h, FIL1) », ou « FM-D demandé…, mais le poste se relit en FM » si le poste refuse.
+
 ## Version 2.96 — DATA auto en FM : l'IC-9700 passe vraiment en FM-D (F4GOP)
 
 Signalé par Denis F4GOP : en FM sur 144,500 MHz avec **DATA auto**, le journal disait « IC-9700 passé en FM-D par Hamlib », mais le poste restait en FM.

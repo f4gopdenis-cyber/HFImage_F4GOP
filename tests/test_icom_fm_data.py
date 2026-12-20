@@ -65,12 +65,13 @@ class TestIcomFmData(unittest.TestCase):
         self.assertFalse(r.data)
         self.assertIn([0x1A, 0x06, 0x00, 0x00], r.civ_sent)
 
-    def test_hamlib_marche_rien_de_plus(self):
+    def test_commande_directe_toujours(self):
+        """2.97 : même quand Hamlib semble avoir réussi, la commande Icom part (sa relecture ment)."""
         r = FakeIcom(hamlib_ok=True)
         ok, msg = r.set_mode("data")
         self.assertTrue(ok)
-        self.assertIn("par Hamlib", msg)
-        self.assertNotIn([0x1A, 0x06, 0x01, 2], r.civ_sent)
+        self.assertIn("directe", msg)
+        self.assertEqual(r.civ_sent, [[0x1A, 0x06, 0x01, 2]])
         r.set_voice("FM")
         self.assertFalse(r.data)
 
@@ -78,7 +79,7 @@ class TestIcomFmData(unittest.TestCase):
         r = FakeIcom(accepts=False)
         ok, msg = r.set_mode("data")
         self.assertFalse(ok)
-        self.assertIn("reste en FM", msg)
+        self.assertIn("se relit en FM", msg)
 
     def test_bls_inchangee(self):
         r = FakeIcom()

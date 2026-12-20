@@ -980,9 +980,25 @@ class RigctlRig(RigBase):
                     pass
 
     def _fresh_mode(self):
-        """Mode relu au poste (Hamlib garde le dernier mode en cache environ 0,5 s)."""
+        """Mode relu au poste lui-même : 2.97, le cache de Hamlib est coupé pendant la lecture
+        (« \\set_cache 0 ») puis remis comme avant."""
         time.sleep(0.7)
-        return self.mode()
+        old = None
+        try:
+            v = (self.cmd("\\get_cache")[0] or "").split(":")[-1].strip()
+            if v.lstrip("-").isdigit():
+                old = int(v)
+                self.cmd("\\set_cache 0")
+        except Exception:
+            old = None
+        try:
+            return self.mode()
+        finally:
+            if old is not None:
+                try:
+                    self.cmd(f"\\set_cache {old}")
+                except Exception:
+                    pass
 
     # filtre Icom FM d'après la largeur lue par Hamlib (IC-9700 : FIL1 15 kHz, FIL2 10 kHz, FIL3 7 kHz)
     FM_FIL = {15000: 1, 10000: 2, 7000: 3}
@@ -1007,18 +1023,18 @@ class RigctlRig(RigBase):
         if which == "data" and self.icom_civ is not None and self._side() == "FM":
             # 2.96 (F4GOP, IC-9700) : avec Hamlib 4.7.2, « M PKTFM » envoie au poste le mode FM sans
             # le drapeau DATA (26 00 05) et relit « FM-D » dans son cache : le poste restait en FM.
-            # On envoie aussi la commande Icom « mode DATA » (1A 06 01 filtre), puis on relit le poste.
+            # 2.97 : la relecture de Hamlib disait encore « FM-D » alors que le poste restait en FM :
+            # on ne lui fait plus confiance, la commande Icom « mode DATA » (1A 06 01 filtre) part
+            # toujours, puis on relit le poste sans le cache de Hamlib.
             fil = self._fm_fil()
             self._ok("M PKTFM -1")
+            time.sleep(0.2)
+            self._civ([0x1A, 0x06, 0x01, fil])
             m = self._fresh_mode()
-            how = "par Hamlib"
-            if not (m and self.is_data(m)):
-                self._civ([0x1A, 0x06, 0x01, fil])
-                m = self._fresh_mode()
-                how = f"par commande Icom directe (CI-V {self.icom_civ:02X}h)"
+            how = f"par commande Icom directe (CI-V {self.icom_civ:02X}h, FIL{fil})"
             if m and self.is_data(m):
                 return True, f"{self.model} passé en {m} {how}."
-            return False, (f"{self.model} : le poste reste en {m or '?'}, il refuse le mode DATA "
+            return False, (f"{self.model} : FM-D demandé {how}, mais le poste se relit en {m or '?'} "
                            f"(adresse CI-V {self.icom_civ:02X}h ?).")
         modes = [self.PKT[self._side()]] if which == "data" else ["USB"]
         for m in modes:
