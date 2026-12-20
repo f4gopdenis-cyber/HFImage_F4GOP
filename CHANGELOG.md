@@ -1,5 +1,11 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.93 — site web : « 'utf-8' codec can't decode byte 0xe9 » (F5PEY)
+
+Signalé par Dominique F5PEY : les images ne montaient plus sur le site, « Site web : envoi impossible ('utf-8' codec can't decode byte 0xe9 in position 651: invalid continuation byte) ». Depuis la 2.85, HFImage lit la liste du dossier du site avant de décaler les images (image1 → image2 …). Un fichier au nom accentué (ex. « été ») déposé par un autre programme, comme EasyPal, est écrit en Latin-1 par le serveur, et la lecture en UTF-8 échouait sur le « é » : l'envoi s'arrêtait là.
+- La liste du dossier est maintenant lue en Latin-1, qui accepte tous les caractères : les fichiers accentués ne bloquent plus rien et ne sont pas touchés.
+- Même correction pour le ménage des anciennes images du mode hybride.
+
 ## Version 2.92 — supprimer la partie choisie d'une image (G4OAX)
 
 Demande de Bill G4OAX : dans la fenêtre « Sélectionner une partie de l'image », un 4e bouton **Supprimer la sélection** (ou la touche Suppr) à côté de Copier, Enregistrer et Émettre.
