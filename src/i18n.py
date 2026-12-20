@@ -2207,6 +2207,13 @@ T = [
     # 2.92 (G4OAX) : supprimer la partie choisie
     ('Supprimer la sélection', 'Delete the selection', 'Auswahl löschen', 'Borrar la selección', 'Elimina la selezione'),
     ('Défaire', 'Undo', 'Rückgängig', 'Deshacer', 'Annulla modifica'),
+    # 2.94 (G4OAX) : couper, coller, recadrer, retour vers RX
+    ("Afficher dans l'onglet RX", 'Show in the RX tab', 'Im RX-Reiter anzeigen', 'Mostrar en la pestaña RX', 'Mostra nella scheda RX'),
+    ('Recadrer', 'Crop', 'Zuschneiden', 'Recortar', 'Ritaglia'),
+    ("Poser l'image collée", 'Place the pasted picture', 'Eingefügtes Bild ablegen', 'Fijar la imagen pegada', "Fissa l'immagine incollata"),
+    ("Image collée : déplacez-la, puis Entrée ou « Poser l'image collée » (Échap : annuler)", 'Pasted picture: move it, then Enter or “Place the pasted picture” (Esc: cancel)', 'Eingefügtes Bild: verschieben, dann Eingabe oder „Eingefügtes Bild ablegen“ (Esc: abbrechen)', 'Imagen pegada: muévala, luego Intro o «Fijar la imagen pegada» (Esc: cancelar)', "Immagine incollata: spostatela, poi Invio o «Fissa l'immagine incollata» (Esc: annulla)"),
+    ('Image retouchée', 'Edited picture', 'Bearbeitetes Bild', 'Imagen editada', 'Immagine modificata'),
+    ("Image retouchée affichée dans l'onglet RX :", 'Edited picture shown in the RX tab:', 'Bearbeitetes Bild im RX-Reiter angezeigt:', 'Imagen editada mostrada en la pestaña RX:', 'Immagine modificata mostrata nella scheda RX:'),
     ("(copier, enregistrer, émettre : toute l'image modifiée)", '(copy, save, transmit: the whole edited picture)', '(kopieren, speichern, senden: das ganze geänderte Bild)', '(copiar, guardar, transmitir: toda la imagen modificada)', "(copia, salva, trasmetti: tutta l'immagine modificata)"),
 ]
 

@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.93"
+VERSION = "2.94"
 
 
 def _take_profile(argv):
@@ -5928,6 +5928,31 @@ class App(tk.Tk):
         if self._paste_pil(im, "sélections", "selection") is None:
             return False
         self.log(tr("Sélection reprise comme image à émettre :") + f" {im.width}×{im.height}")
+        return True
+
+    def selection_to_rx(self, im):
+        """2.94 (G4OAX) : image retouchée (ou partie choisie) -> affichée dans l'onglet RX, enregistrée
+        en PNG dans le dossier « sélections » (copier, enregistrer, site web marchent dessus)."""
+        if im.mode not in ("RGB", "RGBA", "L"):
+            im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+        folder = os.path.join(self.v_folder.get() if hasattr(self, "v_folder") else DEFAULT_OUT, "sélections")
+        try:
+            os.makedirs(folder, exist_ok=True)
+            p = os.path.join(folder, time.strftime("retouche_%Y%m%d_%H%M%S.png"))
+            n = 2
+            while os.path.exists(p):
+                p = os.path.join(folder, time.strftime("retouche_%Y%m%d_%H%M%S") + f"_{n}.png")
+                n += 1
+            im.save(p)
+        except OSError as e:
+            messagebox.showerror(APP, tr("Enregistrement impossible :") + f"\n{e}")
+            return False
+        self._show(self.lb_rx, "rx", im)
+        self._rx_shown = {"png": p, "file": p, "call": self.mycall() or None, "mode": "", "kind": "edit"}
+        self._set_text(self.lb_rx_info, f"{os.path.basename(p)}   —   {tr('Image retouchée')}   —   "
+                                       f"{im.width}×{im.height}")
+        self.show_tab("rx")
+        self.log(tr("Image retouchée affichée dans l'onglet RX :") + f" {im.width}×{im.height}")
         return True
 
     def save_selection(self, im, parent=None):

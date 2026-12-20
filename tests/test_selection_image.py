@@ -63,6 +63,23 @@ class Geometrie(unittest.TestCase):
         out = selcrop.erase(Image.new("RGBA", (40, 30), "red"), (10, 5, 20, 15))
         self.assertEqual(out.getpixel((15, 10))[3], 0)                 # transparent
 
+    def test_coller(self):                                        # 2.94 (G4OAX)
+        self.assertEqual(selcrop.place_piece(20, 10, 100, 100), (40, 45, 60, 55))       # au centre
+        self.assertEqual(selcrop.place_piece(200, 100, 100, 100), (0, 25, 100, 75))     # réduite
+        self.assertEqual(selcrop.place_piece(20, 10, 100, 100, at=(95, 0)), (80, 0, 100, 10))
+        im = Image.new("RGB", (40, 30), "red")
+        out = selcrop.paste_into(im, Image.new("RGB", (5, 5), "blue"), (10, 10, 20, 20))   # agrandie
+        self.assertEqual(out.getpixel((19, 19)), (0, 0, 255))
+        self.assertEqual(out.getpixel((21, 21)), (255, 0, 0))
+        self.assertEqual(im.getpixel((15, 15)), (255, 0, 0))
+        tr = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
+        tr.paste((0, 255, 0, 255), (0, 0, 5, 10))
+        out = selcrop.paste_into(im, tr, (0, 0, 10, 10))
+        self.assertEqual(out.getpixel((2, 2)), (0, 255, 0))
+        self.assertEqual(out.getpixel((7, 2)), (255, 0, 0))                # transparent : dessous visible
+        out = selcrop.paste_into(Image.new("L", (10, 10), 0), Image.new("RGB", (2, 2), "blue"), (0, 0, 2, 2))
+        self.assertEqual(out.mode, "RGB")
+
 
 class DansLeProgramme(unittest.TestCase):
     def test_fenetre(self):
@@ -147,6 +164,51 @@ class DansLeProgramme(unittest.TestCase):
                 self.assertEqual(str(w.b_copy.cget("state")), "disabled")
                 w.rect = kept
                 w.draw()
+
+                # 2.94 (G4OAX) : couper, coller ailleurs, déplacer, poser, recadrer, sans quitter la fenêtre
+                self.assertEqual(str(w.b_cut.cget("text")), "Cut")
+                with mock.patch.object(clip, "copy_image", lambda im: None), \
+                        mock.patch("PIL.ImageGrab.grabclipboard", lambda: None):
+                    w.cut()
+                    self.assertIsNone(w.rect)
+                    self.assertEqual(w.img.getpixel((cx, cy)), (255, 255, 255))
+                    w.paste()
+                self.assertIsNotNone(w.piece)
+                self.assertEqual(str(w.b_place.cget("state")), "normal")
+                pw = w.rect[2] - w.rect[0]
+                mx, my = (w.rect[0] + w.rect[2]) / 2, (w.rect[1] + w.rect[3]) / 2
+                w.press(pt(mx, my)); w.motion(pt(mx - 1000, my - 1000)); w.release(pt(0, 0))  # noqa: E702
+                self.assertEqual((round(w.rect[0]), round(w.rect[1])), (0, 0))
+                self.assertIsNotNone(w.piece)                     # glisser ne la pose pas
+                w.commit()
+                self.assertIsNone(w.piece)
+                self.assertEqual(w.img.getpixel((5, 5)), (255, 0, 0))
+                self.assertEqual(len(w.undo_stack), 2)
+                w.undo()                                          # enlève le collage
+                self.assertEqual(w.img.getpixel((5, 5)), (0, 128, 0))
+                with mock.patch("PIL.ImageGrab.grabclipboard", lambda: None):
+                    w.paste()
+                w.undo()                                          # collage en attente : annulé
+                self.assertIsNone(w.piece)
+                w.rect = (0, 0, pw, 20)
+                w.crop_to()
+                self.assertEqual(w.img.size, (round(pw), 20))
+                w.undo()
+                w.undo()
+                self.assertEqual(w.img.size, (400, 300))
+                self.assertFalse(w.undo_stack)
+                w.rect = kept
+                w.draw()
+
+                w3 = a.crop_dialog(Image.new("RGB", (80, 60), "yellow"))
+                a.update()
+                w3.select_all()
+                w3.to_rx()
+                a.update()
+                self.assertFalse(w3.winfo_exists())
+                self.assertEqual(a.lb_rx.pil.size, (80, 60))
+                self.assertEqual(a._rx_shown["kind"], "edit")
+                self.assertTrue(os.path.exists(a._rx_shown["png"]))
 
                 size = w.selection().size
                 w.to_tx()

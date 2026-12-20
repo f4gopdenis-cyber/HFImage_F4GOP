@@ -11,6 +11,11 @@ enregistrer et émettre portent sur toute l'image.
 - glisser dans la sélection : la déplacer ; glisser une poignée (coin, bord) : la redimensionner ;
 - flèches : déplacer d'un pixel (Maj : 10 pixels) ; Ctrl+A : toute l'image ; Ctrl+C : copier ;
 - proportions au choix (libre, 1:1, 4:3, 3:2, 16:9, portrait) ; Échap : fermer.
+2.94 (Bill G4OAX) : retouche sans quitter la fenêtre. Couper (Ctrl+X), Copier (Ctrl+C), Coller (Ctrl+V),
+Supprimer, Recadrer sur la sélection, Défaire. Une image collée (copiée ici, depuis une autre fenêtre de
+sélection, ou d'un autre programme) flotte au-dessus : on la déplace et on la redimensionne à la souris,
+puis Entrée (ou un clic à côté) la pose. L'image finie part dans l'onglet TX (à émettre) ou s'affiche
+dans l'onglet RX.
 
 Les calculs (rectangle, proportions, bornes) sont dans des fonctions sans Tk, testées à part."""
 import tkinter as tk
@@ -22,6 +27,7 @@ RATIOS = (("Libre", None), ("1:1", (1, 1)), ("4:3", (4, 3)), ("3:2", (3, 2)), ("
           ("3:4 (portrait)", (3, 4)), ("9:16 (portrait)", (9, 16)))
 MIN = 4                                   # côté minimal d'une sélection (pixels de l'image)
 HANDLE = 6                                # demi-taille des poignées (pixels de l'écran)
+_CLIP = None                              # 2.94 : dernier morceau copié ou coupé (partagé entre les fenêtres)
 
 
 # ---------------------------------------------------------------------- géométrie (sans Tk)
@@ -129,6 +135,40 @@ def erase(img, rect):
     return out
 
 
+def place_piece(pw, ph, w, h, at=None):
+    """2.94 : rectangle de départ d'une image collée pw×ph dans l'image w×h : réduite (proportions
+    gardées) si elle est plus grande, posée au coin `at` (x, y) ou au centre, sans sortir de l'image."""
+    s = min(1.0, w / pw, h / ph)
+    sw, sh = pw * s, ph * s
+    if at is None:
+        x, y = (w - sw) / 2, (h - sh) / 2
+    else:
+        x, y = max(0, min(w - sw, at[0])), max(0, min(h - sh, at[1]))
+    return x, y, x + sw, y + sh
+
+
+def paste_into(img, piece, rect):
+    """2.94 : image avec `piece` posée dans `rect` (mise à sa taille) ; la transparence du morceau
+    laisse voir l'image dessous. Copie PIL ; une image en gris passe en couleur si le morceau l'est."""
+    x0, y0, x1, y1 = norm(*rect)
+    x, y = int(round(x0)), int(round(y0))
+    pw, ph = max(1, int(round(x1)) - x), max(1, int(round(y1)) - y)
+    p = piece if piece.mode in ("RGB", "RGBA", "L") else piece.convert(
+        "RGBA" if "A" in piece.getbands() or "transparency" in piece.info else "RGB")
+    if p.size != (pw, ph):
+        p = p.resize((pw, ph), Image.LANCZOS)
+    out = img.copy()
+    if out.mode == "L" and p.mode != "L":
+        out = out.convert("RGB")
+    if out.mode == "RGBA":
+        layer = Image.new("RGBA", out.size, (0, 0, 0, 0))
+        layer.paste(p.convert("RGBA"), (x, y))
+        return Image.alpha_composite(out, layer)
+    mask = p.getchannel("A") if p.mode == "RGBA" else None
+    out.paste(p.convert(out.mode), (x, y), mask)
+    return out
+
+
 # ---------------------------------------------------------------------- fenêtre
 class CropWindow(tk.Toplevel):
     """Fenêtre de sélection. `img` : image PIL ; `name` : titre (nom du fichier…)."""
@@ -145,7 +185,8 @@ class CropWindow(tk.Toplevel):
         self.drag = None                  # ("new", ax, ay) | ("move", x, y, rect) | ("size", part)
         self.scale, self.ox, self.oy = 1.0, 0, 0
         self._ph = None
-        self.undo_stack = []              # 2.92 : images avant chaque suppression (Ctrl+Z)
+        self.undo_stack = []              # 2.92 : images avant chaque retouche (Ctrl+Z)
+        self.piece = None                 # 2.94 : image collée, pas encore posée (self.rect = sa place)
 
         top = ttk.Frame(self, padding=(8, 6))
         top.pack(fill="x")
@@ -175,20 +216,34 @@ class CropWindow(tk.Toplevel):
         self.b_save.pack(side="right")
         self.b_copy = ttk.Button(bot, text="Copier la sélection", command=self.copy)
         self.b_copy.pack(side="right", padx=4)
+        self.b_rx = ttk.Button(bot, text="Afficher dans l'onglet RX", command=self.to_rx)   # 2.94 (G4OAX)
+        self.b_rx.pack(side="right")
         ttk.Button(edit, text="Toute l'image", command=self.select_all).pack(side="left")
+        self.b_cut = ttk.Button(edit, text="Couper", command=self.cut)                  # 2.94 (G4OAX)
+        self.b_cut.pack(side="left", padx=(4, 0))
+        self.b_paste = ttk.Button(edit, text="Coller", command=self.paste)
+        self.b_paste.pack(side="left", padx=4)
         self.b_del = ttk.Button(edit, text="Supprimer la sélection", command=self.delete)  # 2.92 (G4OAX)
-        self.b_del.pack(side="left", padx=4)
+        self.b_del.pack(side="left")
+        self.b_crop = ttk.Button(edit, text="Recadrer", command=self.crop_to)
+        self.b_crop.pack(side="left", padx=4)
         self.b_undo = ttk.Button(edit, text="Défaire", command=self.undo)
         self.b_undo.pack(side="left")
+        self.b_place = ttk.Button(edit, text="Poser l'image collée", command=self.commit)
+        self.b_place.pack(side="left", padx=4)
 
         self.cv.bind("<Configure>", lambda e: self.draw())
         self.cv.bind("<ButtonPress-1>", self.press)
         self.cv.bind("<B1-Motion>", self.motion)
         self.cv.bind("<ButtonRelease-1>", self.release)
         self.cv.bind("<Motion>", self.hover)
-        self.bind("<Escape>", lambda e: self.destroy())
+        self.bind("<Escape>", lambda e: self.cancel_paste() if self.piece is not None else self.destroy())
         self.bind("<Control-a>", lambda e: self.select_all())
         self.bind("<Control-c>", lambda e: self.copy())
+        self.bind("<Control-x>", lambda e: self.cut())
+        self.bind("<Control-v>", lambda e: self.paste())
+        self.bind("<Return>", lambda e: self.commit())
+        self.bind("<KP_Enter>", lambda e: self.commit())
         self.bind("<Delete>", lambda e: self.delete())
         self.bind("<BackSpace>", lambda e: self.delete())
         self.bind("<Control-z>", lambda e: self.undo())
@@ -198,14 +253,16 @@ class CropWindow(tk.Toplevel):
 
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         s = min(1.0, (sw * 0.8) / img.width, (sh * 0.7) / img.height)
-        self.geometry(f"{max(560, int(img.width * s) + 16)}x{max(360, int(img.height * s) + 150)}")
-        self.minsize(480, 320)
+        self.geometry(f"{max(820, int(img.width * s) + 16)}x{max(380, int(img.height * s) + 160)}")
+        self.minsize(820, 320)
         app._translate_ui(self)
         self._update_state()
         self.focus_set()
 
     # ------------------------------------------------------------------ outils
     def ratio(self):
+        if self.piece is not None:                        # image collée : ses proportions sont gardées
+            return self.piece.size
         cur = self.v_ratio.get()
         for k, r in RATIOS:
             if cur in (k, self.app._tr(k)):
@@ -214,7 +271,8 @@ class CropWindow(tk.Toplevel):
 
     def selection(self):
         """Image de la partie choisie ; sans sélection, toute l'image si elle a été modifiée
-        (2.92), sinon None."""
+        (2.92), sinon None. 2.94 : une image collée en attente est d'abord posée."""
+        self.commit()
         if self.rect:
             return crop(self.img, self.rect)
         return self.img.copy() if self.undo_stack else None
@@ -247,6 +305,8 @@ class CropWindow(tk.Toplevel):
     def press(self, e):
         self.focus_set()
         part = self._part_at(e)
+        if self.piece is not None and part is None:      # 2.94 : clic à côté de l'image collée : posée
+            self.commit()
         x, y = self._to_img(e)
         if part == "in":
             self.drag = ("move", x, y, self.rect)
@@ -327,12 +387,22 @@ class CropWindow(tk.Toplevel):
             self._ph_key = key
         self.scale, self.ox, self.oy = s, (cw - dw) // 2, (ch - dh) // 2
         cv.delete("all")
-        cv.create_image(self.ox, self.oy, image=self._ph_dark if self.rect else self._ph, anchor="nw")
-        if self.rect:
+        cv.create_image(self.ox, self.oy, image=self._ph_dark if self.rect and self.piece is None else self._ph,
+                        anchor="nw")
+        if self.rect and self.piece is not None:          # 2.94 : image collée, au-dessus
+            x0, y0, x1, y1 = [int(round(v * s)) for v in self.rect]
+            pk = (id(self.piece), max(1, x1 - x0), max(1, y1 - y0))
+            if getattr(self, "_pc_key", None) != pk:
+                pc = self.piece.convert("RGBA").resize(pk[1:], Image.LANCZOS if s < 1 else Image.NEAREST)
+                self._ph_pc = ImageTk.PhotoImage(pc)
+                self._pc_key = pk
+            cv.create_image(self.ox + x0, self.oy + y0, image=self._ph_pc, anchor="nw")
+        elif self.rect:
             r0, r1 = [v * s for v in self.rect[:2]], [v * s for v in self.rect[2:]]
             bx = (int(r0[0]), int(r0[1]), max(int(r0[0]) + 1, int(round(r1[0]))), max(int(r0[1]) + 1, int(round(r1[1]))))
             self._ph_sel = ImageTk.PhotoImage(self._disp.crop(bx))
             cv.create_image(self.ox + bx[0], self.oy + bx[1], image=self._ph_sel, anchor="nw")
+        if self.rect:
             x0, y0, x1, y1 = [v * s for v in self.rect]
             x0, x1, y0, y1 = x0 + self.ox, x1 + self.ox, y0 + self.oy, y1 + self.oy
             cv.create_rectangle(x0, y0, x1, y1, outline="white", width=1)
@@ -353,12 +423,18 @@ class CropWindow(tk.Toplevel):
             txt = tr("Image : {0}×{1} pixels — aucune sélection").format(w, h)
             if self.undo_stack:
                 txt += " " + tr("(copier, enregistrer, émettre : toute l'image modifiée)")
+        if self.piece is not None:
+            txt = tr("Image collée : déplacez-la, puis Entrée ou « Poser l'image collée » (Échap : annuler)")
         self.lb_size.configure(text=txt)
         st = "normal" if (self.rect or self.undo_stack) else "disabled"
-        for b in (self.b_copy, self.b_save, self.b_tx):
+        for b in (self.b_copy, self.b_save, self.b_tx, self.b_rx):
             b.configure(state=st)
+        sel = "normal" if self.rect and self.piece is None else "disabled"
+        for b in (self.b_cut, self.b_crop):
+            b.configure(state=sel)
         self.b_del.configure(state="normal" if self.rect else "disabled")
-        self.b_undo.configure(state="normal" if self.undo_stack else "disabled")
+        self.b_undo.configure(state="normal" if self.undo_stack or self.piece is not None else "disabled")
+        self.b_place.configure(state="normal" if self.piece is not None else "disabled")
 
     # ------------------------------------------------------------------ actions
     def _set_img(self, img):
@@ -366,7 +442,10 @@ class CropWindow(tk.Toplevel):
         self._ph_key = None                               # aperçu à recalculer
 
     def delete(self):
-        """2.92 (G4OAX) : efface la partie choisie ; la sélection disparaît."""
+        """2.92 (G4OAX) : efface la partie choisie ; la sélection disparaît. 2.94 : sur une image
+        collée pas encore posée, l'enlève."""
+        if self.piece is not None:
+            return self.cancel_paste()
         if self.rect:
             self.undo_stack.append(self.img)
             self._set_img(erase(self.img, self.rect))
@@ -375,16 +454,102 @@ class CropWindow(tk.Toplevel):
         return "break"
 
     def undo(self):
+        if self.piece is not None:                        # 2.94 : d'abord l'image collée en attente
+            return self.cancel_paste()
         if self.undo_stack:
             self._set_img(self.undo_stack.pop())
             self.draw()
         return "break"
 
     def copy(self):
+        global _CLIP
         im = self.selection()
         if im is not None:
+            _CLIP = im.copy()                             # 2.94 : pour « Coller », même sans presse-papiers
             self.app.copy_image(im)
         return "break"
+
+    # ------------------------------------------------------------------ 2.94 (G4OAX) : couper, coller, recadrer
+    def cut(self):
+        """Copie la partie choisie puis l'efface (Ctrl+X)."""
+        if self.rect and self.piece is None:
+            self.copy()
+            self.delete()
+        return "break"
+
+    def _clipboard_image(self):
+        """Image à coller : celle du presse-papiers (copiée ici ou dans un autre programme), sinon le
+        dernier morceau copié dans une fenêtre de sélection."""
+        try:
+            from PIL import ImageGrab
+            data = ImageGrab.grabclipboard()
+        except Exception:
+            data = None
+        if isinstance(data, list):                        # fichier image copié dans l'explorateur
+            import clip
+            for f in data:
+                try:
+                    data = clip.load(f)
+                    break
+                except Exception:
+                    continue
+        if isinstance(data, Image.Image):
+            return data
+        return _CLIP.copy() if _CLIP is not None else None
+
+    def paste(self):
+        """Colle une image au-dessus de l'image (au coin de la sélection, sinon au centre) : elle se
+        déplace et se redimensionne à la souris jusqu'à ce qu'on la pose."""
+        self.commit()
+        im = self._clipboard_image()
+        if im is None:
+            from tkinter import messagebox
+            messagebox.showinfo(self.title(), self.app._tr("Le presse-papiers ne contient pas d'image."), parent=self)
+            return "break"
+        im.load()
+        if im.mode not in ("RGB", "RGBA", "L"):
+            im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+        at = self.rect[:2] if self.rect else None
+        self.piece = im
+        self.rect = place_piece(im.width, im.height, *self.img.size, at=at)
+        self.draw()
+        self.focus_set()
+        return "break"
+
+    def commit(self):
+        """Pose l'image collée à sa place (Entrée) ; Défaire l'enlève."""
+        if self.piece is None:
+            return "break"
+        piece, rect = self.piece, self.rect
+        self.piece, self.rect = None, None
+        if rect:
+            self.undo_stack.append(self.img)
+            self._set_img(paste_into(self.img, piece, rect))
+        self.draw()
+        return "break"
+
+    def cancel_paste(self):
+        if self.piece is not None:
+            self.piece, self.rect = None, None
+            self.draw()
+        return "break"
+
+    def crop_to(self):
+        """L'image devient la partie choisie (Défaire revient en arrière)."""
+        if self.rect and self.piece is None:
+            self.undo_stack.append(self.img)
+            self._set_img(crop(self.img, self.rect))
+            self.rect = None
+            self.draw()
+        return "break"
+
+    def to_rx(self):
+        """Image finie (ou partie choisie) affichée dans l'onglet RX."""
+        im = self.selection()
+        if im is None:
+            return
+        if self.app.selection_to_rx(im):
+            self.destroy()
 
     def save(self):
         im = self.selection()

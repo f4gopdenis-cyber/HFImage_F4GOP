@@ -1,5 +1,13 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.94 — retoucher une image sans quitter la fenêtre de sélection (G4OAX)
+
+Demande de Bill G4OAX : choisir une partie de l'image RX ou TX, la copier, la coller, l'effacer… sans quitter la fenêtre, puis renvoyer l'image finie vers l'onglet TX ou RX.
+- Nouveaux boutons dans la fenêtre « Sélectionner une partie de l'image » : **Couper** (Ctrl+X), **Coller** (Ctrl+V), **Recadrer** (l'image devient la partie choisie), en plus de Copier, Supprimer et Défaire.
+- **Coller** pose l'image copiée par-dessus, au coin de la sélection (sinon au centre). Elle se déplace à la souris et se redimensionne par ses poignées (proportions gardées). **Entrée**, le bouton **Poser l'image collée** ou un clic à côté la fixe ; Échap l'annule. On peut coller un morceau copié dans la même fenêtre, dans une autre fenêtre de sélection (ex. de l'image RX vers l'image TX), ou depuis un autre programme.
+- **Défaire** (Ctrl+Z) revient en arrière pas à pas : collage, coupe, suppression, recadrage.
+- Nouveau bouton **Afficher dans l'onglet RX** : l'image retouchée s'affiche dans l'onglet RX (enregistrée en PNG dans le dossier « sélections »), à côté de **Émettre (onglet TX)** qui existait déjà.
+
 ## Version 2.93 — site web : « 'utf-8' codec can't decode byte 0xe9 » (F5PEY)
 
 Signalé par Dominique F5PEY : les images ne montaient plus sur le site, « Site web : envoi impossible ('utf-8' codec can't decode byte 0xe9 in position 651: invalid continuation byte) ». Depuis la 2.85, HFImage lit la liste du dossier du site avant de décaler les images (image1 → image2 …). Un fichier au nom accentué (ex. « été ») déposé par un autre programme, comme EasyPal, est écrit en Latin-1 par le serveur, et la lecture en UTF-8 échouait sur le « é » : l'envoi s'arrêtait là.
