@@ -229,6 +229,19 @@ def _ftp_connect(cfg, timeout=20):
     return ftp
 
 
+def _nlst(ftp):
+    """Liste du dossier courant. 2.93 (F5PEY) : un nom de fichier accentué déposé par un autre
+    programme (EasyPal…) arrive souvent en Latin-1 et non en UTF-8 (« 'utf-8' codec can't decode
+    byte 0xe9 ») : la liste est lue en Latin-1, qui accepte tous les octets. Nos propres noms sont
+    en ASCII, ils sont reconnus de la même façon."""
+    old = getattr(ftp, "encoding", "utf-8")
+    ftp.encoding = "latin-1"
+    try:
+        return ftp.nlst()
+    finally:
+        ftp.encoding = old
+
+
 def _ftp_cd(ftp, directory):
     """Va dans le dossier distant, en le créant si besoin."""
     d = (directory or "").strip().strip("/")
@@ -442,7 +455,7 @@ def prune(ftp, pattern, keep, order=None, log=None):
     if not keep or keep <= 0:
         return []
     try:
-        names = ftp.nlst()
+        names = _nlst(ftp)
     except ftplib.all_errors:
         return []
     rx = re.compile(pattern)

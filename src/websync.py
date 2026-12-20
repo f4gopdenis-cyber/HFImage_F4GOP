@@ -252,7 +252,7 @@ class WebSync:
             except (OSError, EOFError, ftplib.Error) as e:
                 raise _Desync(e) from e
         try:
-            have = {n.rsplit("/", 1)[-1] for n in ftp.nlst()}
+            have = {n.rsplit("/", 1)[-1] for n in hybrid._nlst(ftp)}
         except (ftplib.error_perm, ftplib.error_temp):
             have = None                               # liste refusée : on essaie tous les rangs
         except (OSError, EOFError, ftplib.Error) as e:
