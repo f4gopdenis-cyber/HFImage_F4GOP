@@ -37,6 +37,10 @@ KENWOOD_NATIVE = {"TS-990S", "TS-890S", "TS-590S", "TS-590SG", "TS-2000", "TS-48
 # noms de fabricants écrits de deux façons dans Hamlib -> un seul groupe dans la liste
 MFG_FIX = {"Rhode&Schwarz": "Rohde&Schwarz", "N2ADR James Ahlstrom": "N2ADR"}
 _BY_ID = {num: (MFG_FIX.get(mfg, mfg), mod) for num, mfg, mod, _ in RIGS}
+# 2.98 (M0KLL) : postes que Hamlib (même la version de développement) ne connaît pas encore.
+# n° propre à HFImage (hors des n° Hamlib) -> (fabricant, modèle, modèle Hamlib proche, adresse CI-V)
+EXTRA_RIGS = {93110: ("Icom", "IC-7110", 3070, 0xBA)}  # IC-7110 (successeur de l'IC-7100) -> IC-7100 à BAh
+_BY_ID.update({num: (mfg, mod) for num, (mfg, mod, _, _) in EXTRA_RIGS.items()})
 
 
 def _natural(text):
@@ -1071,6 +1075,12 @@ class HamlibRig(RigctlRig):
                                     else os.path.expanduser("~"), "rigctld_hfimage.log")
         civ = civ_addr(cfg)
         self.note = ""                                       # remarque pour le journal (modèle de secours)
+        if model_id in EXTRA_RIGS:                           # 2.98 : poste pas encore dans Hamlib
+            _, _, base, dciv = EXTRA_RIGS[model_id]
+            civ = civ if civ is not None else dciv
+            self.note = (f"{label} : pas encore dans Hamlib ; piloté comme "
+                         f"{rig_label('hamlib:' + str(base))} à l'adresse CI-V {civ:02X}h")
+            model_id = base
         try:
             tport = self._start(exe, cfg, model_id, civ)
             # 2.60 (M0KLL) : aussi quand l'adresse CI-V est réglée (B6 pour l'IC-7300MK2)
@@ -1609,7 +1619,7 @@ def install_hamlib(progress=lambda f: None):
 
 
 ICOM_CIV = {"IC-7300": 0x94, "IC-7300MK2": 0xB6, "IC-7610": 0x98, "IC-705": 0xA4, "IC-9700": 0xA2,
-            "IC-7100": 0x88, "IC-7851": 0x8E, "IC-7850/7851": 0x8E, "IC-7600": 0x7A, "IC-7700": 0x74,
+            "IC-7100": 0x88, "IC-7110": 0xBA, "IC-7851": 0x8E, "IC-7850/7851": 0x8E, "IC-7600": 0x7A, "IC-7700": 0x74,
             "IC-7000": 0x70, "IC-7200": 0x76, "IC-7410": 0x80, "IC-9100": 0x7C, "IC-905": 0xAC}
 
 

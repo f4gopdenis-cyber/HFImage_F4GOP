@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.98 — Icom IC-7110 dans la liste des postes (M0KLL)
+
+Demande de Keith M0KLL : il vient de recevoir un **Icom IC-7110** (adresse CI-V **BAh**).
+- L'IC-7110 apparaît maintenant dans la liste des postes (Icom → IC-7110), avec l'adresse CI-V **BA** proposée par défaut.
+- Hamlib ne connaît pas encore ce poste (même dans sa version de développement). HFImage le pilote donc comme son prédécesseur, l'**IC-7100**, à l'adresse CI-V BAh. Le journal le dit à la connexion.
+- Si le poste ne répond pas, vérifiez dans le poste : Set → Connectors → CI-V → adresse **BAh**, et « CI-V USB Port » sur « Unlink from [REMOTE] ».
+
 ## Version 2.97 — DATA auto en FM : la commande Icom part toujours (F4GOP)
 
 Signalé par Denis F4GOP : en 2.96, le journal disait encore « IC-9700 passé en FM-D par Hamlib » et le poste restait en FM.
