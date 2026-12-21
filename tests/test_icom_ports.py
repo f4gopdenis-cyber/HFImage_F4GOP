@@ -129,6 +129,14 @@ class Icom(unittest.TestCase):
         self.assertEqual(radio.rig_label("hamlib:3078"), "Icom IC-7610")
         self.assertEqual(radio.rig_entry("hamlib:3094")["kind"], "hamlib")
 
+    def test_ic7110_dans_la_liste(self):
+        # 2.98 (M0KLL) : IC-7110, adresse CI-V BAh, pas encore dans Hamlib
+        self.assertIn("hamlib:93110", radio.rig_keys())
+        self.assertEqual(radio.rig_label("hamlib:93110"), "Icom IC-7110")
+        self.assertEqual(radio.rig_entry("hamlib:93110")["kind"], "hamlib")
+        self.assertIn("BAh", radio.icom_hint("Icom IC-7110"))
+        self.assertNotIn(93110, {n for n, *_ in riglist.RIGS})
+
     def test_adresse_civ(self):
         for t, v in (("B6", 0xB6), ("b6h", 0xB6), ("0x94", 0x94), ("", None), ("ZZ", None), ("FE", None)):
             self.assertEqual(radio.civ_addr({"civ": t}), v, t)
@@ -217,6 +225,19 @@ class Rigctld(unittest.TestCase):
             self.start({"port": "COM4"}, model=3073, exits=("3073",))
         self.assertIn("ne connaît pas ce poste", str(c.exception))
         self.assertIn(radio.HAMLIB_VERSION, str(c.exception))
+
+    def test_ic7110_pilote_comme_ic7100_a_ba(self):
+        r, runs = self.start({"port": "COM4"}, model=93110)
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0][2], "3070")
+        self.assertEqual(runs[0][runs[0].index("-c") + 1], "0xBA")
+        self.assertIn("IC-7100", r.note)
+        self.assertEqual(r.icom_civ, 0xBA)
+
+    def test_ic7110_adresse_reglee(self):
+        _, runs = self.start({"port": "COM4", "civ": "88"}, model=93110)
+        self.assertEqual(runs[0][2], "3070")
+        self.assertEqual(runs[0][runs[0].index("-c") + 1], "0x88")
 
     def test_mk2_avec_hamlib_recent(self):
         _, runs = self.start({"port": "COM4"}, model=3094)
