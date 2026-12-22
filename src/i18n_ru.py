@@ -1432,4 +1432,10 @@ RU = {
     'Image retouchée': 'Изменённое изображение',
     "Image retouchée affichée dans l'onglet RX :": 'Изменённое изображение показано во вкладке RX:',
     "(copier, enregistrer, émettre : toute l'image modifiée)": '(копировать, сохранить, передать: всё изменённое изображение)',
+    "Sélectionnez à la souris, Ctrl+C pour copier, puis Ctrl+V : le texte se pose sur l'image TX. Clic droit : mettre le nom du fichier sur l'image.": 'Выделите мышью, Ctrl+C — копировать, затем Ctrl+V: текст появится на изображении TX. Правый клик: поместить имя файла на изображение.',
+    'Copier le nom du fichier': 'Копировать имя файла',
+    "Mettre la sélection sur l'image": 'Поместить выделенное на изображение',
+    "Mettre le nom du fichier sur l'image": 'Поместить имя файла на изображение',
+    'Coller le texte (Ctrl+V)': 'Вставить текст (Ctrl+V)',
+    "Texte posé sur l'image TX :": 'Текст помещён на изображение TX:',
 }

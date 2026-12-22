@@ -2222,6 +2222,13 @@ T = [
     ('Image retouchée', 'Edited picture', 'Bearbeitetes Bild', 'Imagen editada', 'Immagine modificata'),
     ("Image retouchée affichée dans l'onglet RX :", 'Edited picture shown in the RX tab:', 'Bearbeitetes Bild im RX-Reiter angezeigt:', 'Imagen editada mostrada en la pestaña RX:', 'Immagine modificata mostrata nella scheda RX:'),
     ("(copier, enregistrer, émettre : toute l'image modifiée)", '(copy, save, transmit: the whole edited picture)', '(kopieren, speichern, senden: das ganze geänderte Bild)', '(copiar, guardar, transmitir: toda la imagen modificada)', "(copia, salva, trasmetti: tutta l'immagine modificata)"),
+    # 2.99 (VK6ATI) : nom du fichier ou texte copié, posé sur l'image TX
+    ("Sélectionnez à la souris, Ctrl+C pour copier, puis Ctrl+V : le texte se pose sur l'image TX. Clic droit : mettre le nom du fichier sur l'image.", 'Select with the mouse, Ctrl+C to copy, then Ctrl+V: the text is placed on the TX picture. Right-click: put the file name on the picture.', 'Mit der Maus markieren, Strg+C zum Kopieren, dann Strg+V: Der Text kommt auf das TX-Bild. Rechtsklick: Dateinamen auf das Bild setzen.', 'Seleccione con el ratón, Ctrl+C para copiar y luego Ctrl+V: el texto se coloca en la imagen TX. Clic derecho: poner el nombre del archivo en la imagen.', "Selezionate con il mouse, Ctrl+C per copiare, poi Ctrl+V: il testo va sull'immagine TX. Clic destro: mettere il nome del file sull'immagine."),
+    ('Copier le nom du fichier', 'Copy the file name', 'Dateinamen kopieren', 'Copiar el nombre del archivo', 'Copia il nome del file'),
+    ("Mettre la sélection sur l'image", 'Put the selection on the picture', 'Auswahl auf das Bild setzen', 'Poner la selección en la imagen', "Metti la selezione sull'immagine"),
+    ("Mettre le nom du fichier sur l'image", 'Put the file name on the picture', 'Dateinamen auf das Bild setzen', 'Poner el nombre del archivo en la imagen', "Metti il nome del file sull'immagine"),
+    ('Coller le texte (Ctrl+V)', 'Paste text (Ctrl+V)', 'Text einfügen (Strg+V)', 'Pegar el texto (Ctrl+V)', 'Incolla il testo (Ctrl+V)'),
+    ("Texte posé sur l'image TX :", 'Text placed on the TX picture:', 'Text auf das TX-Bild gesetzt:', 'Texto colocado en la imagen TX:', "Testo messo sull'immagine TX:"),
 ]
 
 _lang = "fr"

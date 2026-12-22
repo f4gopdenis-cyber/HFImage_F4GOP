@@ -1,5 +1,13 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 2.99 — copier le nom du fichier et le coller sur l'image TX (VK6ATI)
+
+Demande de Tony VK6ATI : ses images ont un nom qui décrit leur contenu (« Australian Forest Dragon.jpg ») ; il voulait le copier et le coller sur l'image TX.
+- Sous l'image TX, la ligne « nom du fichier — format — dimensions — taille » **se sélectionne à la souris**, en entier ou en partie. **Ctrl+C** la copie, puis **Ctrl+V** pose le texte sur l'image.
+- Plus rapide : **clic droit** sur cette ligne, ou sur l'image TX → **Mettre le nom du fichier sur l'image**. Le nom est posé sans « .jpg ».
+- Le texte posé est une bulle comme les autres : glisser pour le déplacer, molette pour la taille, double-clic pour le modifier, clic droit pour le style et les couleurs, Suppr pour l'enlever. Il reprend le dernier style choisi.
+- **Ctrl+V** dans l'onglet TX colle aussi un texte copié dans un autre programme (navigateur, Bloc-notes…). Une image copiée s'ouvre comme avant.
+
 ## Version 2.98 — Icom IC-7110 dans la liste des postes (M0KLL)
 
 Demande de Keith M0KLL : il vient de recevoir un **Icom IC-7110** (adresse CI-V **BAh**).
