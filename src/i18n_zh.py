@@ -1424,4 +1424,10 @@ ZH = {
     'Image retouchée': '修改后的图像',
     "Image retouchée affichée dans l'onglet RX :": '修改后的图像已显示在 RX 标签页:',
     "(copier, enregistrer, émettre : toute l'image modifiée)": '(复制、保存、发射:整幅修改后的图像)',
+    "Sélectionnez à la souris, Ctrl+C pour copier, puis Ctrl+V : le texte se pose sur l'image TX. Clic droit : mettre le nom du fichier sur l'image.": '用鼠标选择文字,按 Ctrl+C 复制,再按 Ctrl+V:文字即放到发射图像上。右键点击:将文件名放到图像上。',
+    'Copier le nom du fichier': '复制文件名',
+    "Mettre la sélection sur l'image": '将所选文字放到图像上',
+    "Mettre le nom du fichier sur l'image": '将文件名放到图像上',
+    'Coller le texte (Ctrl+V)': '粘贴文字 (Ctrl+V)',
+    "Texte posé sur l'image TX :": '文字已放到发射图像上:',
 }

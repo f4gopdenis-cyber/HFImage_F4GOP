@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.98"
+VERSION = "2.99"
 
 
 def _take_profile(argv):
@@ -2695,8 +2695,12 @@ class App(tk.Tk):
         self._pre_btn_paint(force=True)
         info = tk.Frame(t, bg=GREEN)
         info.pack(fill="x", side="bottom")
-        self.lb_src_info = tk.Label(info, text="", bg=GREEN, anchor="w", font=("TkDefaultFont", 8))
+        import sellabel
+        self.lb_src_info = sellabel.SelLabel(info, bg=GREEN, font=("TkDefaultFont", 8))     # 2.99 (VK6ATI)
         self.lb_src_info.pack(side="left", padx=6)
+        self.lb_src_info.bind("<Button-3>", self._src_info_menu)
+        tip(self.lb_src_info, "Sélectionnez à la souris, Ctrl+C pour copier, puis Ctrl+V : le texte se pose sur "
+                              "l'image TX. Clic droit : mettre le nom du fichier sur l'image.")
         self.lb_cmp_info = tk.Label(info, text="", bg=GREEN, anchor="w", font=("TkDefaultFont", 9, "bold"))
         self.lb_cmp_info.pack(side="left", padx=12)
         # tourner l'image à émettre (photos de téléphone mal orientées)
@@ -5857,6 +5861,9 @@ class App(tk.Tk):
             elif items and items[0].lower().startswith(("http://", "https://")) and " " not in items[0]:
                 self._fetch_image_url(items[0])
                 return
+            elif txt and self.src_img is not None:        # 2.99 (VK6ATI) : texte copié -> texte sur l'image TX
+                self.paste_text(txt)
+                return
         if isinstance(data, list):                       # fichier(s) copié(s) dans l'explorateur
             files = [f for f in data if isinstance(f, str) and f.lower().endswith(self.PASTE_EXT)
                      and os.path.isfile(f)]
@@ -5876,6 +5883,61 @@ class App(tk.Tk):
                                    "ou clic droit sur l'image TX → « Coller l'image ».") + hint)
             return
         self._paste_pil(data)
+
+    PASTE_TEXT_MAX = 500
+
+    def paste_text(self, txt=None):
+        """2.99 (VK6ATI) : texte (du presse-papiers par défaut) posé sur l'image TX, comme « Ajouter un texte… » :
+        il se déplace, s'agrandit et se modifie à la souris."""
+        if txt is None:
+            txt = self._clipboard_text()
+        txt = (txt or "").strip()[:self.PASTE_TEXT_MAX]
+        if not txt or self.src_img is None or self.tx_busy:
+            return False
+        self.show_tab("tx")
+        self.tx_editor.add_text(txt)
+        self.log(tr("Texte posé sur l'image TX :") + " " + txt.replace("\n", " "))
+        return True
+
+    def _clipboard_text(self):
+        try:
+            return self.clipboard_get().strip()
+        except tk.TclError:
+            return ""
+
+    def src_title(self):
+        """2.99 (VK6ATI) : nom du fichier ouvert dans l'onglet TX, sans l'extension ("" : carte QSL, carte des
+        stations, pas d'image)."""
+        if self.src_img is None or self.src_raw is None:
+            return ""
+        return os.path.splitext(os.path.basename(getattr(self, "src_path", "") or ""))[0].strip()
+
+    def _src_info_menu(self, e):
+        """2.99 (VK6ATI) : clic droit sur la ligne « nom — format — taille » sous l'image TX."""
+        w = self.lb_src_info
+        text, sel, name = w.cget("text"), w.selected().strip(), self.src_title()
+
+        def copy(s):
+            self.clipboard_clear()
+            self.clipboard_append(s)
+
+        def on(ok):
+            return "normal" if ok else "disabled"
+        img = self.src_img is not None and not self.tx_busy
+        m = tk.Menu(w, tearoff=0)
+        m.add_command(label=tr("Copier"), command=lambda: copy(sel or text), state=on(text))
+        m.add_command(label=tr("Copier le nom du fichier"), command=lambda: copy(name), state=on(name))
+        m.add_command(label=tr("Tout sélectionner"), command=w.select_all, state=on(text))
+        m.add_separator()
+        m.add_command(label=tr("Mettre la sélection sur l'image"), command=lambda: self.paste_text(sel),
+                      state=on(sel and img))
+        m.add_command(label=tr("Mettre le nom du fichier sur l'image"), command=lambda: self.paste_text(name),
+                      state=on(name and img))
+        try:
+            m.tk_popup(e.x_root, e.y_root)
+        finally:
+            m.grab_release()
+        return "break"
 
     def _paste_pil(self, im, sub="collées", prefix="collee"):
         """Image collée ou téléchargée -> PNG dans le dossier « collées », ouverte dans l'onglet TX.

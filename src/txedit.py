@@ -421,6 +421,12 @@ class TxEditor:
             kind, item = self.selected()
             busy = "disabled" if a.tx_busy else "normal"
             m.add_command(label=tr("Ajouter un texte…"), command=self.add_text, state=busy)
+            # 2.99 (VK6ATI) : nom du fichier, ou texte copié ailleurs, posé sur l'image
+            name = a.src_title()
+            m.add_command(label=tr("Mettre le nom du fichier sur l'image"), command=lambda: a.paste_text(name),
+                          state=busy if name else "disabled")
+            m.add_command(label=tr("Coller le texte (Ctrl+V)"), command=a.paste_text,
+                          state=busy if a._clipboard_text() else "disabled")
             m.add_command(label=tr("Ajouter un logo / une image du PC…"), command=self.add_pc_image, state=busy)
             sub = tk.Menu(m, tearoff=0)
             recues = [(lab, c) for lab, c in a._pip_candidates() if not c.get("local")][:10]
