@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "3.00"
+VERSION = "3.01"
 
 
 def _take_profile(argv):
@@ -2556,6 +2556,11 @@ class App(tk.Tk):
             w.bind("<<ComboboxSelected>>", lambda e: self.prepare())
             w.bind("<Return>", lambda e: self.prepare())
             w.bind("<FocusOut>", lambda e: self.prepare())
+        # 3.01 (F4GOP) : l'image suit le réglage tout de suite. Les flèches de « Durée max » et une
+        # valeur tapée au clavier attendaient qu'on clique ailleurs (sur l'image)
+        widgets[1][1].configure(command=lambda: self._prepare_soon(300))
+        for _, w in widgets[1:3]:
+            w.bind("<KeyRelease>", lambda e: self._prepare_soon(800), add="+")
         r2 = ttk.Frame(tb)
         r2.pack(fill="x", pady=(4, 0))
         self.v_prev = tk.BooleanVar(value=bool(self.conf.get("preview", True)))
@@ -7558,6 +7563,30 @@ class App(tk.Tk):
         finally:
             self._cz_async = False
 
+    def _tx_size_values(self):
+        """(durée, largeur) choisies, ou None si une valeur est encore en cours de frappe."""
+        try:
+            sec, width = int(float(self.v_sec.get())), self.v_width.get()
+            if sec < 15 or (width not in ("auto", "originale") and int(width) < 100):
+                return None
+        except (tk.TclError, ValueError):
+            return None
+        return sec, width
+
+    def _prepare_soon(self, ms):
+        """Durée ou largeur changée : recalcule l'image après une courte pause (un seul calcul
+        quand on garde la flèche appuyée ou qu'on tape plusieurs chiffres)."""
+        job = getattr(self, "_soon_job", None)
+        if job is not None:
+            self.after_cancel(job)
+        self._soon_job = self.after(ms, self._prepare_soon_run)
+
+    def _prepare_soon_run(self):
+        self._soon_job = None
+        v = self._tx_size_values()
+        if v is not None and v != getattr(self, "_prep_values", None):
+            self.prepare()
+
     def _prep_start(self, nc):
         if getattr(self, "_prep_thread_busy", False):
             self._prep_again = True                    # un calcul tourne : on refera la préparation après
@@ -7603,6 +7632,7 @@ class App(tk.Tk):
                         ("readonly" if getattr(w, "_ro", False) else "normal"))
         if self.src_img is None or self.tx_busy:
             return
+        self._prep_values = self._tx_size_values()      # déjà pris en compte (_prepare_soon)
         if hyb:
             return self._prepare_hybrid()
         try:

@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 3.01 — onglet TX : l'image se met à jour dès qu'on change un réglage (F4GOP)
+
+Signalé par F4GOP : en EasyPal normal, après un changement de réglage pour avoir une image plus nette, il fallait cliquer sur l'écran pour voir le résultat.
+- **Durée max (s)** : un clic sur les flèches (ou la molette) recalcule l'image tout de suite. Avant, HFImage attendait un clic ailleurs dans la fenêtre.
+- **Durée max** ou **Largeur** tapée au clavier : l'image se recalcule dès qu'on arrête de taper, sans Entrée ni clic.
+- C'est vrai dans tous les modes, EasyPal et DATAC.
+
 ## Version 3.00 — site web : la bande de chaque image dans list.txt (PD2F)
 
 Demande de Sjoerd PD2F (SlowscanTV.com) : la bande manquait dans list.txt, et elle doit rester celle de la réception si on change de fréquence ensuite.
