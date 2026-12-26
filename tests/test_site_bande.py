@@ -114,6 +114,11 @@ class SiteBande(unittest.TestCase):
         eng.save_hybrid({"id": 1, "call": "A", "crc": 1, "fmt": "png", "url": "u", "freq": 7_058_000}, b"x", "DATAC1")
         self.assertEqual(got[0]["freq"], 7_058_000)
 
+    def test_bandes_reconnues(self):
+        for mhz, band in ((3.733, "80 m"), (3.845, "80 m"), (7.058, "40 m"), (7.25, "40 m"), (144.5, "2 m"),
+                          (433.45, "70 cm"), (100.0, ""), (7.35, "")):
+            self.assertEqual(self.app.audio.band_of(int(mhz * 1e6)), band, mhz)
+
     def test_frequence_inconnue(self):
         a = self.a
         a.rig_freq = None

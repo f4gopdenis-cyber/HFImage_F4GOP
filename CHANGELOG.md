@@ -7,6 +7,7 @@ Demande de Sjoerd PD2F (SlowscanTV.com) : la bande manquait dans list.txt, et el
 - **Envoyer la page maintenant** enlevait la bande de toutes les images : elle est maintenant gardée.
 - **Envoyer sur le site web (FTP)**, au clic droit sur une image, met l'heure et la bande de la réception, et non celles du moment de l'envoi.
 - Images hybrides : la bande est celle de l'annonce radio, même si on change de fréquence pendant le téléchargement. Image décodée depuis un fichier WAV : pas de bande, car HFImage ne la connaît pas.
+- Bandes reconnues en plus : **2 m**, **70 cm**, et en entier le 80 m (jusqu'à 4,000 MHz), le 40 m (jusqu'à 7,300 MHz) et le 6 m (jusqu'à 54 MHz). Avant, rien ne s'écrivait sur ces fréquences.
 - **Sans CAT** : choisissez la fréquence écoutée dans le menu **Fréquence ▾** à chaque démarrage de HFImage et à chaque changement de bande. Sans cela, HFImage ne connaît pas la bande et ne l'écrit pas.
 - Images reçues avant la 3.00 : leur fréquence n'avait pas été notée. La bande déjà affichée sur le site est gardée ; sinon elle reste vide.
 
