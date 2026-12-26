@@ -62,7 +62,9 @@ class Resync(unittest.TestCase):
                      {"dir": "tx", "call": "F4GOP", "mode": "DATAC13-HYB", "file": f, "t": 0}]
             s = types.SimpleNamespace(gal_store=types.SimpleNamespace(items=items),
                                       conf={"web_block": "F4GOP.HF", "web_tx": True})
-            s._gallery_src = app.App._gallery_src.__get__(s)
+            s.web = types.SimpleNamespace(state={"rx": [], "tx": []})
+            for n in ("_gallery_src", "_web_caption", "_web_caption_again"):
+                setattr(s, n, getattr(app.App, n).__get__(s))
             s.is_blocked = lambda c: False
             rx, tx = app.App._web_recent(s)
         self.assertEqual([c.split()[0] for _, c in rx], ["F4FCE"])
