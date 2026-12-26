@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "3.01"
+VERSION = "3.02"
 
 
 def _take_profile(argv):

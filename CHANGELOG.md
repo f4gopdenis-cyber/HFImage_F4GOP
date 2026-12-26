@@ -1,5 +1,12 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 3.02 — EasyPal : image plus nette pour la même durée (F4GOP)
+
+Demande de F4GOP : une image plus nette en mode normal, sans allonger l'émission.
+- En EasyPal, le JPEG 2000 (formats « avif » et « webp ») codait le rouge, le vert et le bleu séparément. HFImage les regroupe maintenant, comme EasyPal : l'image est **nettement meilleure à durée égale**. Il fallait environ deux fois plus d'octets avant pour la même netteté (mesuré sur 3 images).
+- Rien à régler, et rien à changer chez le correspondant : les images d'EasyPal reçues sur l'air utilisent déjà ce codage.
+- Pour gagner encore en netteté quand la liaison est bonne : **Erreur : Normale (LO)**, puis **Mode EasyPal : A**. Le signal résiste alors moins au bruit et au fading.
+
 ## Version 3.01 — onglet TX : l'image se met à jour dès qu'on change un réglage (F4GOP)
 
 Signalé par F4GOP : en EasyPal normal, après un changement de réglage pour avoir une image plus nette, il fallait cliquer sur l'écran pour voir le résultat.

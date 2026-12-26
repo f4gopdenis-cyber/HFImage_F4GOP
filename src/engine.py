@@ -88,7 +88,8 @@ def _encode(img, fmt, q, speed):
         # JPEG 2000 (format habituel d'EasyPal) : « qualité » q1..q95 -> taux de
         # compression de ~240:1 à ~1:1, pour garder la recherche par qualité
         img.convert("RGB").save(buf, "JPEG2000", quality_mode="rates",
-                                quality_layers=[2 ** (8 - max(1, min(95, q)) / 12)], irreversible=True)
+                                quality_layers=[2 ** (8 - max(1, min(95, q)) / 12)], irreversible=True,
+                                mct=1)      # 3.02 : couleurs regroupées (luminance + couleur), comme EasyPal
     else:
         img.save(buf, fmt.upper(), quality=q, method=6 if speed <= 6 else 4)
     return buf.getvalue()
