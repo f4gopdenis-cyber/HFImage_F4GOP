@@ -748,6 +748,8 @@ class RxEngine:
                 "fmt": hyb["fmt"], "hybrid": True, "url": hyb["url"]}
         if hyb.get("snr") is not None:
             info["snr"] = hyb["snr"]           # hybride EasyPal : S/B mesuré sur l'annonce (report Rx Ok)
+        if "freq" in hyb:
+            info["freq"] = hyb["freq"]         # 3.00 : fréquence du poste au moment de l'annonce
         self._save((info, data), mode + "-HYB")
 
     def day_dir(self):

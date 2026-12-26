@@ -28,7 +28,7 @@ class Envoyees(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="RUN~1_")
         s = types.SimpleNamespace(conf={}, gal_store=gallery.GalleryStore(self.dir),
                                   gal=types.SimpleNamespace(refresh=lambda: None), mycall=lambda: "RK1AT",
-                                  log_exc=lambda *a: self.fail(a), _web_queue=lambda *a: None,
+                                  log_exc=lambda *a: self.fail(a), _web_queue=lambda *a, **k: None, rig_freq=None,
                                   _journal=lambda t: None, log=lambda m: None)
         for n in ("_gallery_add", "_prune_sent"):
             setattr(s, n, getattr(app.App, n).__get__(s))

@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "2.99"
+VERSION = "3.00"
 
 
 def _take_profile(argv):
@@ -9034,6 +9034,7 @@ class App(tk.Tk):
         if key in self._drm_hyb_seen:
             return
         self._drm_hyb_seen.add(key)
+        freq = self.rig_freq                      # 3.00 : fréquence de l'annonce, pas de la fin du téléchargement
         if self.is_blocked(h.get("call")):
             return self._drop_blocked(h.get("call"), "hybride EasyPal")
         where = easypal_hybrid.public_label(h, h["name"])
@@ -9048,7 +9049,7 @@ class App(tk.Tk):
             try:
                 data = easypal_hybrid.download(h, h["name"], log=lambda m: self.ui(self.log, m))
                 hyb = {"id": zlib.crc32(data + b"hamdrm") & 0xFFFF, "call": h["call"], "crc": zlib.crc32(data),
-                       "fmt": protocol.detect_format(data), "url": where, "snr": h.get("snr")}
+                       "fmt": protocol.detect_format(data), "url": where, "snr": h.get("snr"), "freq": freq}
                 eng.save_hybrid(hyb, data, engine.DRM_MODE)
             except Exception as e:
                 self.ui(self.log_exc, "Téléchargement hybride EasyPal", e)
@@ -9058,7 +9059,7 @@ class App(tk.Tk):
     def _flash_announce(self, eng, fl, mode):
         """Hybride éclair : la trame radio porte l'empreinte de l'image ; le lien arrive par
         Internet (serveur des stations en ligne). L'image doit avoir exactement cette empreinte."""
-        snr = eng.last.get("snr")
+        snr, freq = eng.last.get("snr"), self.rig_freq
         self.log(f"Annonce hybride éclair ({mode}) : empreinte {fl['key']}, {fl['size']} octets")
         if not self.v_hauto.get():
             self.log("Téléchargement automatique désactivé (Réglages).")
@@ -9091,7 +9092,7 @@ class App(tk.Tk):
                 if protocol.flash_key(data) != fl["key"]:
                     raise RuntimeError("image refusée : son empreinte n'est pas celle annoncée par radio")
                 hyb = {"id": fl["id"], "call": rec["call"], "crc": rec["crc"], "fmt": fl["fmt"],
-                       "url": rec["url"], "size": fl["size"]}
+                       "url": rec["url"], "size": fl["size"], "freq": freq}
                 eng.save_hybrid(hyb, data, mode)
             except Exception as e:
                 self.ui(self.log_exc, "Hybride éclair", e)
@@ -9105,6 +9106,7 @@ class App(tk.Tk):
             return self._flash_announce(eng, hyb, mode)
         if self.is_blocked(hyb.get("call")):
             return self._drop_blocked(hyb.get("call"), "hybride")
+        hyb["freq"] = self.rig_freq
         self._heard(hyb.get("call"), eng.last.get("snr"), "Annonce hybride")
         self.log(f"Annonce hybride de {hyb['call']} ({mode}) : {hyb['url']} "
                  f"({hyb['size']} octets)")
@@ -9397,6 +9399,10 @@ class App(tk.Tk):
             self.pb_rx.configure(value=0)
             return self._drop_blocked(hdr.get("call"), mode, (path, png))
         self.pb_rx.configure(value=100)
+        # 3.00 (PD2F) : heure et fréquence de réception gardées avec l'image, pour l'étiquette du site web
+        # (hybride : fréquence de l'annonce ; fichier WAV décodé : fréquence inconnue)
+        hdr["t"] = time.time()
+        hdr["freq"] = None if from_file else hdr.get("freq", self.rig_freq)
         who = hdr["call"] if hdr["call"] != "?" else "(indicatif à venir)"
         if hdr.get("text"):
             self._show_message(hdr.get("call"), hdr["text"])
@@ -9442,15 +9448,16 @@ class App(tk.Tk):
             mode = mode + " aperçu"
         if png:
             im, anim = self._show_rx(path, png)
-            self._rx_shown = {"png": png, "file": path, "call": hdr.get("call"), "mode": mode, "kind": "rx"}
+            self._rx_shown = {"png": png, "file": path, "call": hdr.get("call"), "mode": mode, "kind": "rx",
+                              "t": hdr["t"], "freq": hdr["freq"]}
             self._panel_thumb(im, hdr.get("call"))
             self._set_text(self.lb_rx_info, f"{os.path.basename(path)}   —   {hdr['call']}   —   {_mode_disp(mode)}   —   "
                                            f"{im.width}×{im.height}   —   {hdr['size'] / 1000:.1f} K" + anim)
             if not self.tx_busy:
                 self.show_tab("rx", focus=False)
             if not hdr.get("preview") and os.sep + "relecture" + os.sep not in path:
-                self._gallery_add("rx", hdr.get("call"), mode, path, png, hdr.get("size"), snr)
-                self._web_queue("rx", png, hdr.get("call"), mode, hdr.get("id"))
+                self._gallery_add("rx", hdr.get("call"), mode, path, png, hdr.get("size"), snr, freq=hdr["freq"])
+                self._web_queue("rx", png, hdr.get("call"), mode, hdr.get("id"), freq=hdr["freq"])
         self.hist.insert(0, (hdr, path, png, mode))
         self.lst.insert(0, f"{time.strftime('%H:%M')}  {hdr['call']:8s} {_mode_disp(mode)}  {_fmt_size(hdr['size'])}")
 
@@ -9780,6 +9787,7 @@ class App(tk.Tk):
             self.msgbox.configure(state="disabled")
         for i, (h, p, pg, mode) in enumerate(self.hist):
             if h["id"] == info["id"]:
+                info.update(t=h.get("t"), freq=h.get("freq"))
                 if self.gal_store is not None and p:
                     self.gal_store.update_file(p, path, png, info.get("call"))
                     self.gal.refresh()
@@ -9803,7 +9811,8 @@ class App(tk.Tk):
         hdr, path, png, mode = self.hist[sel[0]]
         if png and os.path.exists(png):
             im, anim = self._show_rx(path, png)
-            self._rx_shown = {"png": png, "call": hdr.get("call"), "mode": mode, "kind": "rx"}
+            self._rx_shown = {"png": png, "call": hdr.get("call"), "mode": mode, "kind": "rx",
+                              "t": hdr.get("t"), "freq": hdr.get("freq")}
             self._set_text(self.lb_rx_info, f"{hdr['call']} — {_mode_disp(mode)} — {im.width}×{im.height}" + anim)
 
     def toggle_record(self):
@@ -10271,13 +10280,15 @@ class App(tk.Tk):
         except Exception as e:
             self.log_exc("Galerie", e)
 
-    def _gallery_add(self, direction, call, mode, path, png, size, snr=None):
+    def _gallery_add(self, direction, call, mode, path, png, size, snr=None, freq=None):
         if self.gal_store is None:
             return
         e = {"t": time.time(), "dir": direction, "call": call or "?", "mode": mode,
              "file": path, "png": png, "size": size or 0}
         if snr is not None:
             e["snr"] = round(float(snr), 1)
+        if freq:
+            e["freq"] = int(freq)                 # 3.00 : la bande reste juste si on change de fréquence après
         self.gal_store.add(e)
         self.gal.refresh()
 
@@ -10345,7 +10356,7 @@ class App(tk.Tk):
             dup = next((e for e in list(self.gal_store.items) if e.get("dir") == "tx" and e.get("crc") == crc
                         and e.get("size") == len(data) and os.path.exists(e.get("file") or "")), None)
             if dup is not None:
-                dup.update(t=time.time(), mode=mode_n)
+                dup.update(t=time.time(), mode=mode_n, freq=self.rig_freq)
                 self.gal_store.add(dup)
                 self.gal.refresh()
                 path, png = dup.get("file"), dup.get("png")
@@ -10361,12 +10372,12 @@ class App(tk.Tk):
                     base = f"{stem}_{k}"
                     k += 1
                 path, png = imgfmt.save_received(base, fmt, data)
-                self._gallery_add("tx", call, mode_n, path, png, len(data))
+                self._gallery_add("tx", call, mode_n, path, png, len(data), freq=self.rig_freq)
                 if self.gal_store.items and self.gal_store.items[0].get("file") == path:
                     self.gal_store.items[0]["crc"] = crc
                     self.gal_store.save()
             self._prune_sent()
-            self._web_queue("tx", png or path, call, mode_n)
+            self._web_queue("tx", png or path, call, mode_n, freq=self.rig_freq)
         except Exception as e:
             self.log_exc("Galerie (image envoyée)", e)
 
@@ -10401,22 +10412,29 @@ class App(tk.Tk):
             mode = str(e.get("mode") or "")
             if " aperçu" in mode:
                 continue
-            when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(e.get("t") or 0))
             call = str(e.get("call") or "?")
             if e.get("dir") == "rx" and call.upper() not in skip and not self.is_blocked(call):
-                rx.append((src, "  ".join([call, when, mode.split()[0] if mode else ""]).strip()))
+                rx.append((src, self._web_caption_again("rx", call, e)))
             elif e.get("dir") == "tx" and self.conf.get("web_tx", True):
-                tx.append((src, "  ".join([tr("émise par") + " " + call, when,
-                                           mode.split()[0] if mode else ""]).strip()))
+                tx.append((src, self._web_caption_again("tx", tr("émise par") + " " + call, e)))
         return rx, tx
 
-    def _web_caption(self, call, mode):
-        band = audio.band_of(self.rig_freq) if self.rig_freq else ""
+    def _web_caption(self, call, mode, t=None, freq=None):
+        """Étiquette d'une image : indicatif, heure, mode et bande, ceux de la réception (ou de l'émission)."""
         # heure UTC, comme EasyPal : la même pour toutes les stations, quel que soit leur pays
-        parts = [call or "?", time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), (mode or "").split()[0]]
-        if band:
-            parts.append(band)
-        return "  ".join(parts)
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(time.time() if t is None else t))
+        parts = [call or "?", when, *(mode or "").split()[:1], audio.band_of(freq)]
+        return "  ".join(p for p in parts if p)
+
+    def _web_caption_again(self, kind, call, e):
+        """Étiquette d'une image de la galerie remise en ligne. Image d'avant la 3.00 (fréquence non
+        notée) : la bande de l'étiquette déjà en ligne est gardée."""
+        cap = self._web_caption(call, e.get("mode"), e.get("t") or 0, e.get("freq"))
+        if not e.get("freq"):
+            for old in self.web.state.get(kind, []):
+                if str(old.get("caption") or "").startswith(cap + "  "):
+                    return old["caption"]
+        return cap
 
     def web_upload_shown(self):
         """2.36 (F6BAZ) : clic droit sur l'image RX -> mise en ligne de cette image sur le site
@@ -10433,11 +10451,12 @@ class App(tk.Tk):
         call = sh.get("call") or "?"
         if sh.get("kind") == "tx":
             call = tr("émise par") + " " + call
-        self.web.add(cfg, sh.get("kind") or "rx", sh["png"], self._web_caption(call, sh.get("mode")))
+        self.web.add(cfg, sh.get("kind") or "rx", sh["png"], self._web_caption(
+            call, sh.get("mode"), sh.get("t"), sh.get("freq")))
         self.log(tr("Site web : image envoyée sur le serveur FTP.") + f" ({os.path.basename(sh['png'])})")
         return True
 
-    def _web_queue(self, kind, path, call, mode, iid=None):
+    def _web_queue(self, kind, path, call, mode, iid=None, freq=None):
         if not self.conf.get("web_on") or not path or not os.path.exists(path):
             return
         if kind == "tx" and not self.conf.get("web_tx", True):
@@ -10451,7 +10470,7 @@ class App(tk.Tk):
             self.log("Site web : serveur FTP non réglé (Réglages → Mode hybride, ou Site web / Digi-Sites).")
             return
         self.web.add(self._web_cfg(), kind, path, self._web_caption(call if kind == "rx" else
-                                                                     tr("émise par") + " " + call, mode))
+                                                                     tr("émise par") + " " + call, mode, freq=freq))
 
     def web_dialog(self):
         w = getattr(self, "_web_win", None)
@@ -10620,7 +10639,7 @@ class App(tk.Tk):
             self.log_exc("Galerie", ex)
             return
         self._rx_shown = {"png": src, "file": e.get("file"), "call": e.get("call"), "mode": e.get("mode", ""),
-                          "kind": "tx" if e.get("dir") == "tx" else "rx"}
+                          "kind": "tx" if e.get("dir") == "tx" else "rx", "t": e.get("t"), "freq": e.get("freq")}
         who = e.get("call") if e.get("dir") == "rx" else tr("envoyée")
         self._set_text(self.lb_rx_info, f"{os.path.basename(e.get('file') or '')}   —   {who}   —   "
                                        f"{_mode_disp(e.get('mode', ''))}   —   {im.width}×{im.height}" + anim)
