@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "3.02"
+VERSION = "3.03"
 
 
 def _take_profile(argv):
@@ -763,8 +763,9 @@ class App(tk.Tk):
         self.after(1500, lambda: self.toggle_listen(quiet=True)
                    if self.v_in.get() and self.rx_stream is None else None)
         self.after(1200, self.net_start)
-        for ms in (100, 20000):                       # ancien exe laissé par une mise à jour (l'ancien
-            self.after(ms, self._update_cleanup)      # programme met parfois quelques s à se fermer)
+        # ancien exe laissé par une mise à jour : effacé après 10 minutes de marche (3.03 ; avant, dès le
+        # démarrage : plus rien à remettre si l'antivirus enlevait ensuite la nouvelle version)
+        self.after(600000, self._update_cleanup)
         if self.conf.get("update_check", True):
             self.after(5000, lambda: self.update_check(quiet=True))
         self.after(300, self._startup_dialogs)     # licence, puis assistant au premier démarrage
@@ -11031,6 +11032,8 @@ class App(tk.Tk):
         def run():
             try:
                 path = updater.download(info, prog)
+                self.ui(self._update_banner, tr("Vérification de la nouvelle version avant de l'installer…"), "#ffd166")
+                updater.try_new(path)            # 3.03 : bloquée par l'antivirus -> rien n'est remplacé
             except Exception as e:
                 self.ui(self._update_failed, e)
                 return
@@ -11040,6 +11043,19 @@ class App(tk.Tk):
     def _update_failed(self, e):
         self.upd_busy = False
         self.log_exc("Mise à jour", e)
+        if isinstance(e, updater.BlockedError):
+            # 3.03 (F6DHA) : antivirus (WinError 225) ; avant, le programme disparaissait
+            ver = (self.upd_info or {}).get("version", "?")
+            if e.virus:
+                msg = tr("Windows ou l'antivirus a bloqué la nouvelle version {0}. Rien n'a été remplacé : HFImage {1} "
+                         "reste en place et continue de marcher.\n\nC'est peut-être une fausse alerte. Notez le nom de "
+                         "l'alerte affichée par l'antivirus et envoyez-le à F4GOP.").format(ver, VERSION)
+            else:
+                msg = tr("La nouvelle version {0} n'a pas démarré sur ce PC ({2}). Rien n'a été remplacé : HFImage {1} "
+                         "reste en place et continue de marcher.").format(ver, VERSION, e)
+            self._update_banner(tr("Mise à jour non installée : votre version reste en place"), "#ff6b6b")
+            messagebox.showwarning(APP, msg)
+            return
         if isinstance(e, updater.InstallError) and os.path.exists(e.path) and updater.access_denied(e) \
                 and sys.platform.startswith("win") and updater.frozen():
             # 2.69 : dossier protégé (HFImage dans C:\, Program Files…) : remplacement avec l'accord de Windows
@@ -11707,6 +11723,8 @@ def audiotest(report_path, name):
 
 
 if __name__ == "__main__":
+    if updater.TRY_ARG in sys.argv[1:]:          # 3.03 : essai avant mise à jour : tout est chargé, on s'arrête
+        sys.exit(0)
     if len(sys.argv) >= 4 and sys.argv[1] == "--audiotest":
         sys.exit(audiotest(sys.argv[2], sys.argv[3]))
     if len(sys.argv) >= 3 and sys.argv[1] == "--selftest":

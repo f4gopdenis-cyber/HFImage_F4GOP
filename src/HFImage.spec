@@ -29,6 +29,26 @@ else:
 # python3.dll (minuscule) à côté de python3XX.dll
 _py3 = [(_os.path.join(sys.base_prefix, 'python3.dll'), '.')] if WIN and _os.path.exists(
     _os.path.join(sys.base_prefix, 'python3.dll')) else []
+# 3.03 : fiche « Propriétés → Détails » de l'exe Windows (nom, auteur, version), vide auparavant
+_ver = None
+if WIN:
+    import re as _re
+    from PyInstaller.utils.win32 import versioninfo as _vi
+    with open('app.py', encoding='utf-8') as _f:
+        _v = _re.search(r'^VERSION = "([0-9.]+)"', _f.read(), _re.M).group(1)
+    _n = (tuple(int(x) for x in _v.split('.')) + (0, 0, 0, 0))[:4]
+    _exe = 'HFImage_F4GOP_Win7.exe' if LEGACY else 'HFImage_F4GOP.exe'
+    _ver = _vi.VSVersionInfo(
+        ffi=_vi.FixedFileInfo(filevers=_n, prodvers=_n, mask=0x3f, flags=0, OS=0x40004, fileType=1, subtype=0),
+        kids=[_vi.StringFileInfo([_vi.StringTable('040C04B0', [
+                  _vi.StringStruct('CompanyName', 'F4GOP'),
+                  _vi.StringStruct('FileDescription', "HFImage F4GOP - images numériques par radio"),
+                  _vi.StringStruct('FileVersion', _v),
+                  _vi.StringStruct('LegalCopyright', '© 2026 Denis, F4GOP - GNU GPL v3'),
+                  _vi.StringStruct('OriginalFilename', _exe),
+                  _vi.StringStruct('ProductName', 'HFImage F4GOP'),
+                  _vi.StringStruct('ProductVersion', _v)])]),
+              _vi.VarFileInfo([_vi.VarStruct('Translation', [0x040C, 1200])])])
 a = Analysis(['app.py'], pathex=['.'],
              binaries=_native + _ucrt + _py3,
              datas=[('carte.bin', '.'), ('hfimage.ico', '.'), ('icon64.png', '.'), ('icon32.png', '.'), ('icon256.png', '.'), ('hommage_vk4aes.jpg', '.'), ('HFImage_mode_emploi.pdf', '.'), ('HFImage_user_manual_EN.pdf', '.'), ('LICENSE.txt', '.'), ('LICENCE.txt', '.'), ('emoji/*.png', 'emoji')] + _dnd_data,
@@ -57,4 +77,4 @@ a.datas = [d for d in a.datas if _keep(d)]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [],
           name='HFImage_F4GOP' if WIN else 'HFImage_F4GOP_Linux', console=False, upx=False,
-          icon='hfimage.ico' if WIN else None, strip=False)   # strip abîme la bibliothèque de numpy (openblas)
+          icon='hfimage.ico' if WIN else None, version=_ver, strip=False)   # strip abîme la bibliothèque de numpy (openblas)
