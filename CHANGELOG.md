@@ -1,5 +1,16 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 3.03 — mise à jour bloquée par l'antivirus : l'ancienne version reste en place (F6DHA)
+
+Signalé par Denis F6DHA (Windows 11, Bitdefender) : pendant la mise à jour, « WinError 225 », puis plus de programme dans le dossier.
+- HFImage **essaie la nouvelle version avant de remplacer l'ancienne**. Si l'antivirus la bloque, ou si elle ne démarre pas, rien n'est remplacé et un message clair le dit.
+- Si le blocage n'arrive qu'au dernier moment, l'ancienne version est **remise en place** toute seule.
+- L'ancien programme (« .exe.old ») est gardé 10 minutes après la mise à jour, au lieu d'être effacé aussitôt.
+- La mise à jour prend quelques secondes de plus, à cause de cet essai.
+- Le bandeau annonce le bon numéro : « 3.03 », et non plus « 3.3 ».
+- Fichier Windows : le nom du programme, l'auteur et la version sont écrits dans Propriétés → Détails.
+- Cette protection sert pour les mises à jour **faites à partir de la 3.03**. Le passage d'une version plus ancienne à la 3.03 se fait encore à l'ancienne manière.
+
 ## Version 3.02 — EasyPal : image plus nette pour la même durée (F4GOP)
 
 Demande de F4GOP : une image plus nette en mode normal, sans allonger l'émission.

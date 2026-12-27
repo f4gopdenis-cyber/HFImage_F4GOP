@@ -2,9 +2,11 @@
 
 - check()     : dernière version publiée (numéro, nouveautés, lien de l'exe, taille, empreinte)
 - download()  : télécharge l'exe à côté de l'actuel, vérifie taille et SHA-256
+- try_new()   : essaie de lancer la nouvelle version à côté de l'actuelle, sans rien remplacer
+                (3.03 : antivirus qui la bloque -> la version en cours reste en place)
 - install()   : remplace l'exe en cours (renommé en .old, ce que Windows permet même
-                pendant qu'il tourne), relance la nouvelle version ; l'ancien est effacé
-                au démarrage suivant (cleanup()).
+                pendant qu'il tourne), relance la nouvelle version ; si elle ne part pas, l'ancienne
+                est remise ; sinon l'ancien exe est effacé au démarrage suivant (cleanup()).
 
 Seuls les fichiers publiés sur github.com/f4gopdenis-cyber/HFImage_F4GOP sont acceptés.
 """
@@ -17,6 +19,7 @@ import shutil
 import subprocess
 import tempfile
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,6 +44,12 @@ def parse_version(s):
     """« v0.19 » / « 0.19.1 » -> (0, 19, 1) ; None si illisible."""
     m = re.search(r"(\d+(?:\.\d+)+)", s or "")
     return tuple(int(x) for x in m.group(1).split(".")) if m else None
+
+
+def version_text(tag):
+    """« v3.02 » -> « 3.02 » (3.03 : avant, le zéro était perdu et HFImage annonçait « 3.2 »)."""
+    m = re.search(r"\d+(?:\.\d+)+", tag or "")
+    return m.group(0) if m else (tag or "?")
 
 
 def newer(remote, local):
@@ -117,8 +126,7 @@ def _check_api(timeout):
     if asset is None and not LEGACY and WIN:   # la version Windows 7 ne prend jamais l'exe normal
         asset = next((a for a in d.get("assets", []) if a.get("name", "").lower().endswith(".exe")
                       and "win7" not in a.get("name", "").lower()), None)
-    info = {"version": (parse_version(d.get("tag_name")) and ".".join(map(str, parse_version(d["tag_name"]))))
-            or d.get("tag_name", "?"),
+    info = {"version": version_text(d.get("tag_name")),
             "notes": (d.get("body") or "").strip(), "page": d.get("html_url") or PAGE_URL,
             "url": None, "size": None, "sha256": None, "pending": asset is None and LEGACY}
     if asset:
@@ -142,8 +150,7 @@ def check_page(timeout=10, page=None, opener=None):
     if not m:
         raise RuntimeError("page des versions GitHub illisible")
     tag = urllib.parse.unquote(m.group(1))
-    v = parse_version(tag)
-    info = {"version": ".".join(map(str, v)) if v else tag, "notes": "", "page": final,
+    info = {"version": version_text(tag), "notes": "", "page": final,
             "url": None, "size": None, "sha256": None, "pending": False}
     url = f"{DOWNLOAD_BASE}{urllib.parse.quote(tag)}/{ASSET_NAME}"
     try:
@@ -173,6 +180,88 @@ class InstallError(RuntimeError):
     def __init__(self, msg, path):
         super().__init__(msg)
         self.path = path
+
+
+class BlockedError(RuntimeError):
+    """3.03 (F6DHA, F6CEE) : la nouvelle version n'a pas pu être lancée ; l'ancienne est toujours en place.
+    `virus` : Windows ou l'antivirus l'a refusée (sinon, elle s'arrête ou ne répond pas)."""
+
+    def __init__(self, msg, virus=False):
+        super().__init__(msg)
+        self.virus = virus
+
+
+TRY_ARG = "--essai-maj"        # la nouvelle version se charge en entier puis s'arrête aussitôt (code 0)
+TRY_TIMEOUT = 180              # secondes (PC lent, ou antivirus qui analyse le fichier)
+# 225/226 : virus signalé / fichier supprimé pour virus ; 1260 et 4551 : bloqué par une règle de Windows
+# (Smart App Control…) ; 5 : accès refusé ; 2 : fichier disparu, mis en quarantaine
+BLOCKED_CODES = (225, 226, 1260, 4551, 5, 2)
+
+
+def _blocked(e):
+    code = getattr(e, "winerror", None) or getattr(e, "errno", None)
+    return BlockedError(str(e), virus=code in BLOCKED_CODES)
+
+
+def _new_env():
+    return dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")   # nouvel exe : environnement neuf
+
+
+def _staged(exe):
+    """Nom de la nouvelle version copiée à côté du programme, avant l'échange."""
+    base, ext = os.path.splitext(exe) if WIN else (exe, "")
+    return base + "_nouveau" + ext
+
+
+def _remove(path):
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _replace(src, dst, tries=10):
+    """os.replace, avec quelques nouveaux essais (fichier tenu un instant par l'antivirus)."""
+    for i in range(tries):
+        try:
+            return os.replace(src, dst)
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.3)
+
+
+def try_new(new_exe, timeout=TRY_TIMEOUT):
+    """3.03 : lance la nouvelle version pour voir, AVANT de toucher au programme en place. Elle est
+    copiée à côté de lui (là où elle devra marcher) ; dossier protégé : essayée où elle est.
+    BlockedError si elle est bloquée ou ne démarre pas. Appelé hors du fil de la fenêtre (long)."""
+    if not frozen():
+        return
+    staged = _staged(os.path.abspath(sys.executable))
+    target = staged
+    try:
+        shutil.copyfile(new_exe, staged)
+        if not WIN:
+            os.chmod(staged, 0o755)
+    except OSError:                          # install() dira pourquoi (dossier protégé, disque plein…)
+        _remove(staged)
+        target = new_exe
+    try:
+        try:
+            p = subprocess.Popen([target, TRY_ARG], cwd=os.path.dirname(target), env=_new_env(), close_fds=True)
+        except OSError as e:
+            raise _blocked(e) from e
+        try:
+            code = p.wait(timeout)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+            raise BlockedError(f"pas de réponse en {timeout} s") from None
+        if code != 0:
+            raise BlockedError(f"code {code}", virus=not os.path.exists(target))
+    except BlockedError:
+        _remove(staged)
+        raise
 
 
 def work_dir():
@@ -254,7 +343,16 @@ def install(new_exe):
     if not frozen():
         return False
     exe = os.path.abspath(sys.executable)
+    staged = _staged(exe)
     old = exe + ".old"
+    try:
+        if not os.path.exists(staged):       # déjà copiée (et essayée) par try_new
+            shutil.copyfile(new_exe, staged)     # 2.58 : copie (et non renommage) : marche d'un disque à l'autre
+            if not WIN:
+                os.chmod(staged, 0o755)
+    except OSError as e:                     # le programme en place n'a pas été touché
+        _remove(staged)
+        raise InstallError(str(e), new_exe) from e
     try:
         if os.path.exists(old):
             os.remove(old)
@@ -263,27 +361,30 @@ def install(new_exe):
     try:
         os.replace(exe, old)                 # Windows (et Linux) permettent de renommer l'exe en cours
     except OSError as e:
+        _remove(staged)
         raise InstallError(str(e), new_exe) from e
     try:
-        shutil.copyfile(new_exe, exe)        # 2.58 : copie (et non renommage) : marche d'un disque à l'autre
-        if not WIN:
-            os.chmod(exe, 0o755)
+        _replace(staged, exe)
     except OSError as e:
-        try:
-            if os.path.exists(exe):
-                os.remove(exe)
-            os.replace(old, exe)             # on remet l'ancien en place
-        except OSError:
-            pass
+        _restore(old, exe)
+        _remove(staged)
         raise InstallError(str(e), new_exe) from e
+    flags = 0x00000008 | 0x00000200 if WIN else 0   # DETACHED | NEW_GROUP
     try:
-        os.remove(new_exe)
-    except OSError:
-        pass
-    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")   # nouvel exe : environnement neuf
-    flags = 0x00000008 | 0x00000200 if sys.platform.startswith("win") else 0   # DETACHED | NEW_GROUP
-    subprocess.Popen([exe], cwd=os.path.dirname(exe), env=env, close_fds=True, creationflags=flags)
+        subprocess.Popen([exe], cwd=os.path.dirname(exe), env=_new_env(), close_fds=True, creationflags=flags)
+    except OSError as e:                     # 3.03 : bloquée au dernier moment -> on remet l'ancienne
+        _restore(old, exe)
+        raise _blocked(e) from e
+    _remove(new_exe)
     return True
+
+
+def _restore(old, exe):
+    """Remet l'ancien programme à son nom (la nouvelle version, bloquée, a pu disparaître)."""
+    try:
+        _replace(old, exe)
+    except OSError as e:
+        raise InstallError(str(e), old) from e
 
 
 def access_denied(err):
@@ -347,6 +448,7 @@ def cleanup():
         return
     exe = os.path.abspath(sys.executable)
     folder = os.path.dirname(exe)
+    _remove(_staged(exe))
     try:
         if os.path.exists(exe + ".old"):
             os.remove(exe + ".old")
