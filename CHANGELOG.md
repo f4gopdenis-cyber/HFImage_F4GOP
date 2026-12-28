@@ -1,5 +1,11 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 3.04 — bouton pour afficher le mot de passe FTP (F4EEH)
+
+Demande de Gérard F4EEH : revoir le mot de passe de son serveur qsl.net, oublié.
+- Un bouton **Afficher** est placé à côté du mot de passe FTP, dans Réglages → Mode hybride et dans Site web / Digi-Sites. Un second clic (**Masquer**) le cache.
+- Le mot de passe se cache tout seul quand on ferme la fenêtre.
+
 ## Version 3.03 — mise à jour bloquée par l'antivirus : l'ancienne version reste en place (F6DHA)
 
 Signalé par Denis F6DHA (Windows 11, Bitdefender) : pendant la mise à jour, « WinError 225 », puis plus de programme dans le dossier.
