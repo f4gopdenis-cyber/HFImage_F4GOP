@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "3.03"
+VERSION = "3.04"
 
 
 def _take_profile(argv):
@@ -1267,6 +1267,27 @@ class App(tk.Tk):
                     titlebar.apply(w, P)
             except tk.TclError:
                 pass
+
+    def _pass_entry(self, parent, var, width=30):
+        """3.04 (F4EEH) : champ mot de passe avec un bouton Afficher / Masquer à côté.
+        -> (cadre à placer, champ, bouton). Le mot de passe est de nouveau masqué quand la fenêtre
+        n'est plus à l'écran."""
+        box = ttk.Frame(parent)
+        ent = ttk.Entry(box, textvariable=var, width=width, show="•")
+        ent.pack(side="left")
+        btn = ttk.Button(box, width=9)
+        btn.pack(side="left", padx=(4, 0))
+
+        def show(on):
+            ent.configure(show="" if on else "•")
+            txt = "Masquer" if on else "Afficher"
+            self._orig[str(btn)] = txt                  # texte français, pour un changement de langue
+            btn.configure(text=tr(txt))
+        btn.configure(command=lambda: show(bool(ent.cget("show"))))
+        ent.bind("<Unmap>", lambda e: show(False), add="+")
+        show(False)
+        tip(btn, "Afficher ou masquer le mot de passe")
+        return box, ent, btn
 
     def _translate_ui(self, root=None):
         """(Re)traduit tous les textes fixes de l'interface à partir du français d'origine."""
@@ -4341,7 +4362,7 @@ class App(tk.Tk):
         rows = [("Serveur FTP", ttk.Entry(h, textvariable=self.v_hhost, width=30)),
                 ("Port", ttk.Entry(h, textvariable=self.v_hport, width=6)),
                 ("Identifiant", ttk.Entry(h, textvariable=self.v_huser, width=30)),
-                ("Mot de passe", ttk.Entry(h, textvariable=self.v_hpass, width=30, show="•")),
+                ("Mot de passe", self._pass_entry(h, self.v_hpass, 20)[0]),
                 ("Dossier", ttk.Entry(h, textvariable=self.v_hdir, width=30)),
                 ("Lien public", ttk.Entry(h, textvariable=self.v_hurl, width=30))]
         for i, (lab, w) in enumerate(rows):
@@ -10553,8 +10574,12 @@ class App(tk.Tk):
         for i, (lab, var, wd) in enumerate((("Serveur FTP", v_host, 30), ("Port", v_port, 6),
                                             ("Identifiant", v_user, 30), ("Mot de passe", v_pass, 30))):
             ttk.Label(sf, text=lab).grid(row=i, column=0, sticky="w", pady=1)
-            e = ttk.Entry(sf, textvariable=var, width=wd, show="•" if var is v_pass else "")
-            e.grid(row=i, column=1, sticky="w", padx=6, pady=1)
+            if var is v_pass:
+                box, e, b = self._pass_entry(sf, var, wd)
+                own_w.append(b)
+            else:
+                box = e = ttk.Entry(sf, textvariable=var, width=wd)
+            box.grid(row=i, column=1, sticky="w", padx=6, pady=1)
             own_w.append(e)
         ck_tls = ttk.Checkbutton(sf, text="FTPS (connexion chiffrée)", variable=v_tls)
         ck_tls.grid(row=4, column=1, sticky="w", padx=6)
