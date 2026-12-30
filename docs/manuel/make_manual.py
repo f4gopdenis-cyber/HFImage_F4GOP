@@ -734,7 +734,9 @@ s.append(P("Dans la liste, <b>*</b> signale une station en émission (en rouge) 
            "Double-clic sur une station : le détail s'affiche dans le journal. Le séparateur entre la liste "
            "Stations et la liste Rx Ok se déplace à la souris ; sa position est gardée."))
 s += B(["<b>Rx Ok</b> : les stations qui ont bien reçu l'image, avec leur <b>report en dB</b>, visibles par tous "
-        "(par radio et par Internet).",
+        "(par radio et par Internet). Clic sur le titre <b>Rx Ok ▾</b> : choisir la dernière image émise ou reçue, "
+        "<b>Mes émissions seulement</b> (vos reports ne sont plus remplacés quand vous recevez une image), ou une de "
+        "vos 10 dernières émissions.",
         "Clic sur une station : la <b>carte des stations</b> (comme Digi-Sites), avec le trajet et la distance. "
         "Elle montre en vert, avec un trait, les stations qui ont reçu <b>votre dernière image</b> ; la case "
         "« Aussi les autres stations (en jaune) » ajoute les stations en ligne ou entendues. "

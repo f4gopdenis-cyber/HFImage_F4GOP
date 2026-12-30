@@ -2138,6 +2138,13 @@ T = [
     ('Dossier…', 'Folder…', 'Ordner…', 'Carpeta…', 'Cartella…'),
     ("Double-clic : mettre l'image dans l'onglet TX", 'Double-click: put the picture in the TX tab', 'Doppelklick: Bild in den TX-Reiter', 'Doble clic: poner la imagen en la pestaña TX', "Doppio clic: metti l'immagine nella scheda TX"),
     ('Aucune image dans ce dossier', 'No picture in this folder', 'Kein Bild in diesem Ordner', 'Ninguna imagen en esta carpeta', 'Nessuna immagine in questa cartella'),
+    # 3.05 (G4OAX) : choix des reports affichés dans Rx Ok
+    ('Rx Ok ({0}) ▾', 'Rx Ok ({0}) ▾', 'Rx Ok ({0}) ▾', 'Rx Ok ({0}) ▾', 'Rx Ok ({0}) ▾'),
+    ('Mes Rx Ok ({0}) ▾', 'My Rx Ok ({0}) ▾', 'Meine Rx Ok ({0}) ▾', 'Mis Rx Ok ({0}) ▾', 'Miei Rx Ok ({0}) ▾'),
+    ('Afficher dans Rx Ok', 'Show in Rx Ok', 'In Rx Ok anzeigen', 'Mostrar en Rx Ok', 'Mostra in Rx Ok'),
+    ('Dernière image, émise ou reçue', 'Latest picture, sent or received', 'Letztes Bild, gesendet oder empfangen', 'Última imagen, enviada o recibida', 'Ultima immagine, inviata o ricevuta'),
+    ('Mes émissions seulement', 'My transmissions only', 'Nur meine Aussendungen', 'Solo mis emisiones', 'Solo le mie trasmissioni'),
+    ('Mon émission de {0} ({1})', 'My {0} transmission ({1})', 'Meine Aussendung von {0} ({1})', 'Mi emisión de las {0} ({1})', 'La mia trasmissione delle {0} ({1})'),
     ('Afficher toutes les stations', 'Show all stations', 'Alle Stationen anzeigen', 'Mostrar todas las estaciones', 'Mostra tutte le stazioni'),
     ('Afficher ma fréquence seulement (± 3 kHz)', 'Show my frequency only (± 3 kHz)', 'Nur meine Frequenz anzeigen (± 3 kHz)', 'Mostrar solo mi frecuencia (± 3 kHz)', 'Mostra solo la mia frequenza (± 3 kHz)'),
     ('Trier par indicatif', 'Sort by callsign', 'Nach Rufzeichen sortieren', 'Ordenar por indicativo', 'Ordina per nominativo'),
