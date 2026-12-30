@@ -685,7 +685,9 @@ s += B(["In the list, <b>*</b> marks a station transmitting (red) and <b>HYB</b>
         "Double-click a station for details in the log.",
         "<b>Rx Ok</b>: the stations that received your picture, with their <b>report in dB</b>, visible to everyone "
         "(over the air and via the Internet). Also works for EasyPal pictures and hybrid EasyPal pictures received "
-        "by HFImage stations.",
+        "by HFImage stations. Click the <b>Rx Ok ▾</b> title to choose the latest picture sent or received, <b>My "
+        "transmissions only</b> (your reports are no longer replaced when you receive a picture), or one of your last "
+        "10 transmissions.",
         "Click a station: the <b>station map</b> (like Digi-Sites), with path and distance; “Paste the map into the TX "
         "window” to send it as a picture. Each station's line and label have the <b>colour of its report</b> (dark green: "
         "+5 dB and more, light green, orange, red: below -10 dB; legend at the bottom left), and the report is written "

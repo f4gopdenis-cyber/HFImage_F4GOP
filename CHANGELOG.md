@@ -1,5 +1,15 @@
 # Historique des versions — HFImage F4GOP
 
+## Version 3.05 — choisir les reports affichés dans Rx Ok (G4OAX)
+
+Demande de Bill G4OAX : les reports sur ses émissions étaient remplacés par ceux d'une autre image avant qu'il ait le temps de les lire.
+- Un clic sur le titre **Rx Ok ▾** ouvre un menu pour choisir ce que montre la liste (aussi au clic droit : **Afficher dans Rx Ok**).
+- **Mes émissions seulement** : les reports sur votre dernière émission restent affichés, même si vous recevez d'autres images. Ce choix est gardé au prochain lancement.
+- **Mon émission de 10:42 (3)** : revoir les reports d'une de vos 10 dernières émissions, avec le nombre de stations. La liste y reste jusqu'à ce que vous choisissiez autre chose.
+- **Dernière image, émise ou reçue** : comme avant. C'est le réglage de départ.
+- Le titre dit ce qu'on regarde : « Rx Ok », « Mes Rx Ok », ou l'heure de l'émission choisie.
+- Une émission hybride n'efface plus les reports de l'image précédente.
+
 ## Version 3.04 — bouton pour afficher le mot de passe FTP (F4EEH)
 
 Demande de Gérard F4EEH : revoir le mot de passe de son serveur qsl.net, oublié.

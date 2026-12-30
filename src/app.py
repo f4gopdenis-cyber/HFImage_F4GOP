@@ -69,7 +69,7 @@ import random
 import wave
 
 APP = "HFImage F4GOP"
-VERSION = "3.04"
+VERSION = "3.05"
 
 
 def _take_profile(argv):
@@ -714,6 +714,8 @@ class App(tk.Tk):
         self.rxok_by_id = {}
         self.rxok_ctx = None        # id de l'image affichée dans Rx Ok
         self.rxok = {}              # = rxok_by_id[rxok_ctx]
+        self.rxok_last = None       # id de la dernière image émise ou reçue
+        self.rxok_tx = {}           # nos dernières émissions : id -> heure (la plus récente à la fin)
         self.known_loc = self._load_locs()   # indicatif -> locator (gardé d'une session à l'autre)
         self.map_win = None
         self.online = {}            # stations en ligne (Internet) : clé -> présence (call, loc, freq…)
@@ -3173,6 +3175,9 @@ class App(tk.Tk):
         self.lb_rxok = tk.Label(head, text="", bg=GREEN, fg=FG_DARK, anchor="e",
                                 font=("TkDefaultFont", 9, "bold"))
         self.lb_rxok.pack(side="right", padx=(0, 4))
+        # 3.05 (G4OAX) : ce que montre Rx Ok : « last » (dernière image émise ou reçue), « mine » (nos
+        # émissions seulement) ou « id:<numéro> » (une de nos émissions, jusqu'à la fermeture du programme)
+        self.v_rxok_show = tk.StringVar(value="mine" if self.conf.get("rxok_show") == "mine" else "last")
         tk.Label(box, text="* = en émission    HYB = mode hybride    + = favori", bg=GREEN, fg=FG_DARK, anchor="w",
                  font=("TkDefaultFont", 8)).pack(side="bottom", fill="x", padx=4)   # légende toujours visible
         # séparateur réglable entre la liste des stations et Rx Ok (position gardée)
@@ -3208,6 +3213,11 @@ class App(tk.Tk):
         menu.add_command(label="Signaler ma présence (QRV)", command=self.send_qrv)
         menu.add_command(label="Aller sur la fréquence de cette station", command=self._qsy_station)
         menu.add_command(label="Vider la liste des stations", command=self._heard_clear)
+        self.rxok_menu = tk.Menu(menu, tearoff=0, postcommand=lambda: self._fill_rxok_menu(self.rxok_menu))
+        menu.add_cascade(label="Afficher dans Rx Ok", menu=self.rxok_menu)
+        self.lb_rxok.configure(cursor="hand2")
+        for b in ("<Button-1>", "<Button-3>"):
+            self.lb_rxok.bind(b, lambda e: self.rxok_menu.tk_popup(e.x_root, e.y_root))
         # 2.66 (Keith Woodley) : liste des stations : toutes / ma fréquence, tri, favoris
         self.v_heard_show = tk.StringVar(value=self.conf.get("heard_show", "all"))
         self.v_heard_sort = tk.StringVar(value=self.conf.get("heard_sort", "call"))
@@ -3535,11 +3545,13 @@ class App(tk.Tk):
         self._heard_refresh()
 
     def _rxok_add(self, call, report, iid=None):
-        """Une station a bien reçu l'image iid (sans iid : l'image affichée)."""
+        """Une station a bien reçu l'image iid (sans iid : la dernière image)."""
         call = self._station_call(call)
         if not call or call == "?":
             return
-        iid = self.rxok_ctx if iid is None else iid
+        iid = self.rxok_last if iid is None else iid
+        if iid is None:
+            return
         d = self.rxok_by_id.setdefault(iid, {})
         old = d.get(call)
         if report is None and old is not None and old[0] is not None:
@@ -3549,24 +3561,66 @@ class App(tk.Tk):
             self._heard_refresh()
 
     def _rxok_show(self, iid):
-        """Rx Ok affiche désormais l'image iid (nouvelle émission, ou image reçue)."""
-        if iid != self.rxok_ctx:
-            self.rxok_ctx = iid
-            self.rxok = self.rxok_by_id.setdefault(iid, {})
-            # on ne garde en mémoire que les 50 dernières images
-            for k in list(self.rxok_by_id)[:-50]:
-                if k != iid:
-                    del self.rxok_by_id[k]
+        """Nouvelle image (émise ou reçue) : Rx Ok l'affiche, sauf si l'utilisateur a choisi ses émissions."""
+        self.rxok_last = iid
+        self._rxok_update()
+
+    def _rxok_update(self):
+        """Choisit l'image affichée dans Rx Ok (3.05, G4OAX : au choix, voir v_rxok_show)."""
+        show, mine = self.v_rxok_show.get(), list(self.rxok_tx)
+        if show.startswith("id:") and int(show[3:]) not in self.rxok_tx:
+            show = "mine"                         # émission trop ancienne : plus en mémoire
+            self.v_rxok_show.set(show)
+        if show == "last":
+            iid = self.rxok_last
+        elif show == "mine":
+            iid = mine[-1] if mine else None
+        else:
+            iid = int(show[3:])
+        self.rxok_ctx = iid
+        self.rxok = {} if iid is None else self.rxok_by_id.setdefault(iid, {})
+        # on ne garde en mémoire que les 50 dernières images, et nos dernières émissions
+        for k in list(self.rxok_by_id)[:-50]:
+            if k not in (iid, self.rxok_last) and k not in self.rxok_tx:
+                del self.rxok_by_id[k]
         self._heard_refresh()
 
     def _rxok_reset(self, iid=None):
-        if iid is None:
-            self.rxok_by_id.pop(self.rxok_ctx, None)
-            iid = self.rxok_ctx
-        else:
+        """Nouvelle émission : liste vide pour cette image (iid None : numéro connu plus tard)."""
+        if iid is not None:
             self.rxok_by_id.pop(iid, None)
-        self.rxok_ctx = None
+            self.rxok_tx.pop(iid, None)
+            self.rxok_tx[iid] = time.time()
+            for k in list(self.rxok_tx)[:-10]:    # nos 10 dernières émissions, et celle qu'on regarde
+                if self.v_rxok_show.get() != f"id:{k}":
+                    del self.rxok_tx[k]
         self._rxok_show(iid)
+
+    def _rxok_choose(self):
+        """Choix fait dans le menu de Rx Ok (une émission précise n'est pas gardée au prochain lancement)."""
+        show = self.v_rxok_show.get()
+        if show in ("last", "mine"):
+            self.conf["rxok_show"] = show
+            self._save_conf_file()
+        self._rxok_update()
+
+    def _fill_rxok_menu(self, m):
+        m.delete(0, "end")
+        for label, val in (("Dernière image, émise ou reçue", "last"), ("Mes émissions seulement", "mine")):
+            m.add_radiobutton(label=tr(label), variable=self.v_rxok_show, value=val, command=self._rxok_choose)
+        if self.rxok_tx:
+            m.add_separator()
+        for iid, t in reversed(list(self.rxok_tx.items())):
+            n = len(self.rxok_by_id.get(iid, {}))
+            m.add_radiobutton(label=tr(f"Mon émission de {clocktz.fmt('%H:%M', t)} ({n})"),
+                              variable=self.v_rxok_show, value=f"id:{iid}", command=self._rxok_choose)
+
+    def _rxok_title(self):
+        """Titre de la liste : on voit toujours de quelle image viennent les reports."""
+        show, n = self.v_rxok_show.get(), len(self.rxok)
+        if show.startswith("id:"):
+            return f"{clocktz.fmt('%H:%M', self.rxok_tx.get(int(show[3:])))} ({n}) ▾"
+        return f"Mes Rx Ok ({n}) ▾" if show == "mine" else f"Rx Ok ({n}) ▾"
 
     # ------------------------------------------------- changer de fréquence par CAT (idée de G7VQV)
     def _freq_presets(self):
@@ -4071,7 +4125,7 @@ class App(tk.Tk):
         fr = f" - {self._mhz(self.rig_freq)}" if self.rig_freq else ""
         self._set_text(self.lb_heard, tr(f"Stations ({len(self._heard_names) - (1 if me else 0)})") + fr)
         self._net_status()
-        self._set_text(self.lb_rxok, tr(f"Rx Ok ({len(self.rxok)})"))
+        self._set_text(self.lb_rxok, self._rxok_title())
         if self.map_win is not None and self.map_win.alive() and self.map_win._drag is None:
             self.map_win.redraw_soon()            # 2.59 : au plus toutes les 2 s (deux serveurs de présence)
 

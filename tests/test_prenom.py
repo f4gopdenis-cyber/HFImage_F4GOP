@@ -102,7 +102,7 @@ class Listes(unittest.TestCase):
             online={"a": {"call": "F4FCE", "t": now, "state": "RX", "freq": 7058000},
                     "b": {"call": "F4BJR", "t": now, "state": "RX", "freq": 7058000},
                     "c": {"call": "F1FHQ", "t": now, "state": "RX"}},
-            lb_heard=tk.Label(root), lb_rxok=tk.Label(root), _net_status=lambda: None,
+            lb_heard=tk.Label(root), lb_rxok=tk.Label(root), _rxok_title=lambda: "", _net_status=lambda: None,
             _set_text=lambda w, t: None, _c=lambda c: c, _mhz=lambda f: f"{f / 1e6:.3f}" if f else "—",
             _is_hyb=lambda c, on=None: c == "F4BJR", mycall=lambda: "F4GOP", myname=lambda: "Denis")
         for n in ("_label", "_name_tail"):

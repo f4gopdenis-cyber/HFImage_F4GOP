@@ -71,7 +71,7 @@ class Swl(unittest.TestCase):
             heard={}, rxok={"PA0041SWL": (-1, now)}, lst_heard=lb, lst_rxok=rx, rig_freq=None, map_win=None,
             online={"a": {"call": "PA0041SWL", "t": now, "state": "RX"}, "b": {"call": "F4EEH", "t": now,
                                                                               "state": "RX", "freq": 7058000}},
-            lb_heard=tk.Label(root), lb_rxok=tk.Label(root), _net_status=lambda: None,
+            lb_heard=tk.Label(root), lb_rxok=tk.Label(root), _rxok_title=lambda: "", _net_status=lambda: None,
             _set_text=lambda w, t: None, _c=lambda c: c, _mhz=app.App._mhz.__get__(object()) if False else
             (lambda f: f"{f / 1e6:.3f}" if f else "—"), _is_hyb=lambda c, on=None: False, _label=lambda c: c, _name_tail=lambda c, tag=None: "")
         lb.insert("end", "x" * 80)
